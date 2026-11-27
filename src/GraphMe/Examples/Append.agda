@@ -21,14 +21,13 @@ _ = refl
 _ : typeOf base ≡ ({A : Set} {ys : List A} → Append [] ys ys)
 _ = refl
 
--- For now this is fine
-_ : typeOf step ≡ ( {A : Set} {x : A} {xs ys : List A}
-                  → Append (x ∷ xs) ys (x ∷ (xs ++ ys)))
+_ : typeOf step ≡ ( {A : Set} {x : A} {xs ys zs : List A}
+                  → Append xs ys zs
+                  → Append (x ∷ xs) ys (x ∷ zs))
 _ = refl
 
 -- For this example, we can also call `mkGraph'`,
 -- without specifying the number of arguments
-
 unquoteDecl data Append' constructor base' step' =
   mkGraph' Append' (quote _++_) (base' ∷ step' ∷ [])
 
@@ -38,7 +37,7 @@ _ = refl
 _ : typeOf base' ≡ ({A : Set} {ys : List A} → Append' [] ys ys)
 _ = refl
 
--- For now this is fine
-_ : typeOf step' ≡ ( {A : Set} {x : A} {xs ys : List A}
-                  → Append' (x ∷ xs) ys (x ∷ (xs ++ ys)))
+_ : typeOf step' ≡ ( {A : Set} {x : A} {xs ys zs : List A}
+                  → Append' xs ys zs
+                  → Append' (x ∷ xs) ys (x ∷ zs))
 _ = refl
