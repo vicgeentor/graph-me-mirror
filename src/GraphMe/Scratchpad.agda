@@ -1,4 +1,4 @@
-module GraphMe.Playground where
+module GraphMe.Scratchpad where
 
 open import GraphMe.Base
 open import GraphMe.Utils
@@ -6,7 +6,7 @@ open import GraphMe.Utils
 open import Agda.Builtin.Bool using (Bool; false; true)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
-open import Agda.Builtin.Nat using (Nat; zero; suc)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.Reflection
 open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Unit using (⊤)
@@ -68,7 +68,7 @@ _ = refl
 _ : ∀ {x : Nat} → idNat' x ≡ x
 _ = refl
 
--- Let's also make a cleaner general id function, even with any Level
+-- Let's also make a cleaner general id function
 mkId : (id-name : Name) → TC ⊤
 mkId id-name = do
   ty ← quoteTC ({A : Set} (x : A) → A)
@@ -118,10 +118,6 @@ _ = refl
 
 -- Not what we want... let's try a macro that we can use in a term position
 
-length : {A : Set} (xs : List A) → Nat
-length []       = 0
-length (x ∷ xs) = suc (length xs)
-
 countClauses : Definition → Nat
 countClauses (function cs) = length cs -- We only care about functions
 countClauses _             = 0
@@ -152,10 +148,6 @@ _ : count' suc12345 ≡ 6
 _ = refl
 
 -- Simple size of terms --
-
-_+_ : Nat → Nat → Nat
-zero + n = n
-(suc m) + n = suc (m + n)
 
 -- We only count constructors, but we need to search for constructors inside
 -- the constructor arguments as well
