@@ -1,6 +1,7 @@
 module GraphMe.Utils where
 
 open import Agda.Builtin.Bool using (true; false)
+open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _<_)
@@ -150,6 +151,11 @@ substSort xs unknown = returnTC unknown
 unArg : {A : Set} → List (Arg A) → List A
 unArg [] = []
 unArg (arg i x ∷ args) = x ∷ unArg args
+
+-- Proof helpers
+
+cong : {A B : Set} {x y : A} → (f : A → B) → x ≡ y → f x ≡ f y
+cong f refl = refl
 
 macro
   -- Useful macros for testing --
