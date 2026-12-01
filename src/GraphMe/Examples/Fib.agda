@@ -16,6 +16,11 @@ fib (suc (suc n)) = fib (suc n) + fib n
 unquoteDecl data Fib constructor base-0 base-1 step =
   mkGraph Fib (quote fib) (base-0 ∷ base-1 ∷ step ∷ []) 0
 
+-- For this example, we could also call `mkGraph'`,
+-- without specifying the number of arguments
+unquoteDecl data Fib' constructor base-0' base-1' step' =
+  mkGraph' Fib' (quote fib) (base-0' ∷ base-1' ∷ step' ∷ [])
+
 _ : typeOf Fib ≡ (Nat → Nat → Set)
 _ = refl
 
@@ -33,23 +38,15 @@ _ : typeOf step ≡ ( {n res-0 res-1 : Nat}
                   )
 _ = refl
 
--- For this example, we can also call `mkGraph'`,
--- without specifying the number of arguments
-unquoteDecl data Fib' constructor base-0' base-1' step' =
-  mkGraph' Fib' (quote fib) (base-0' ∷ base-1' ∷ step' ∷ [])
+-- Correctness
 
-_ : typeOf Fib' ≡ (Nat → Nat → Set)
-_ = refl
+Fib-sound : {n m : Nat} → Fib n m → fib n ≡ m
+Fib-sound base-0 = refl
+Fib-sound base-1 = refl
+Fib-sound (step r₁ r₂) = cong₂ (_+_) (Fib-sound r₁) (Fib-sound r₂)
 
-_ : typeOf base-0' ≡ Fib' 0 0
-_ = refl
-
-_ : typeOf base-1' ≡ Fib' 1 1
-_ = refl
-
-_ : typeOf step' ≡ ( {n res-0 res-1 : Nat}
-                   → Fib' (suc n) res-0
-                   → Fib' n res-1
-                   → Fib' (suc (suc n)) (res-0 + res-1)
-                   )
-_ = refl
+Fib-complete : {n m : Nat} → fib n ≡ m → Fib n m
+Fib-complete {zero} {m} refl = base-0
+Fib-complete {suc zero} {.(fib 1)} refl = base-1
+Fib-complete {suc (suc n)} {.(fib (suc (suc n)))} refl =
+  step (Fib-complete refl) (Fib-complete refl)
