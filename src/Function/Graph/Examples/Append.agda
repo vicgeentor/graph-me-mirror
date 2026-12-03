@@ -2,7 +2,7 @@
 module Function.Graph.Examples.Append where
 
 open import Function.Graph
-open import Function.Graph.Utils hiding (_++_)
+open import Function.Graph.Utils.Proofs
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -41,3 +41,6 @@ Append-sound (step r) = cong (_ ∷_) (Append-sound r)
 Append-complete : xs ++ ys ≡ zs → Append xs ys zs
 Append-complete {xs = []} refl = base
 Append-complete {xs = x ∷ xs} refl = step (Append-complete refl)
+
+_ : nCalls Append ≡ 0
+_ = refl

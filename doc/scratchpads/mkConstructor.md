@@ -2,7 +2,7 @@
 
 ## Approach outline
 
-- everything in the telescope become hidden arguments, except
+- everything in the telescope becomes hidden arguments, except
   for the graph arguments
 - for each recursive call, we do multiple things:
   - add another hidden argument
@@ -12,7 +12,7 @@
     newly bound hidden variable:
     - A recursive call looks like `def func-name funcArgs`
     - Making the index then looks something like
-      `def graph-name (funcArgs ++ (arg' visible (var i []))`,
+      `def graph-name (funcArgs ++ (vArg visible (var i []))`,
       for some `i`
 - The final index of the constructor takes the patterns (LHS of
   clause) as arguments, plus the RHS as final argument, with

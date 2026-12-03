@@ -2,7 +2,7 @@
 module Function.Graph.Examples.Reverse where
 
 open import Function.Graph
-open import Function.Graph.Utils
+open import Function.Graph.Utils.Proofs
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -40,3 +40,6 @@ ReverseAcc-sound (step r) = ReverseAcc-sound r
 ReverseAcc-complete : reverseAcc xs ys ≡ zs → ReverseAcc xs ys zs
 ReverseAcc-complete {xs = []} refl = base
 ReverseAcc-complete {xs = x ∷ xs} refl = step (ReverseAcc-complete refl)
+
+_ : nCalls ReverseAcc ≡ 0
+_ = refl

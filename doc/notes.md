@@ -29,10 +29,17 @@
   heuristic option
 - [x] Generate graph for append
 - [x] Prove soundness and completeness of append graph
-- [ ] Add sanity check for generated graph: there should be no
+- [x] Add sanity check for generated graph: there should be no
   function calls in the type of the constructors
 - [ ] Make error reporting prettier by for instance showing
   wrong terms
+- [ ] Write a function that checks whether the first n clause
+  arguments are variables and that they correspond to the first
+  n telescope entries
+- [ ] Once we support calls to other functions, error out when
+  we find more than 0 calls in the graph type
+- [ ] Support `with` clauses
+- [ ] Support `where` clauses
 
 ## Useful papers
 

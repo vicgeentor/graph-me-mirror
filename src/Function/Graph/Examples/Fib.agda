@@ -2,7 +2,7 @@
 module Function.Graph.Examples.Fib where
 
 open import Function.Graph
-open import Function.Graph.Utils
+open import Function.Graph.Utils.Proofs
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -46,3 +46,7 @@ Fib-complete {zero} {m} refl = base-0
 Fib-complete {suc zero} {.(fib 1)} refl = base-1
 Fib-complete {suc (suc n)} {.(fib (suc (suc n)))} refl =
   step (Fib-complete refl) (Fib-complete refl)
+
+-- For now, the call to `_+_` is fine
+_ : nCalls Fib ≡ 1
+_ = refl
