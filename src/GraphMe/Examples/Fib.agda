@@ -1,3 +1,4 @@
+{-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module GraphMe.Examples.Fib where
 
 open import GraphMe
@@ -15,11 +16,6 @@ fib (suc (suc n)) = fib (suc n) + fib n
 
 unquoteDecl data Fib constructor base-0 base-1 step =
   mkGraph Fib (quote fib) (base-0 ∷ base-1 ∷ step ∷ []) 0
-
--- For this example, we could also call `mkGraph'`,
--- without specifying the number of arguments
-unquoteDecl data Fib' constructor base-0' base-1' step' =
-  mkGraph' Fib' (quote fib) (base-0' ∷ base-1' ∷ step' ∷ [])
 
 _ : typeOf Fib ≡ (Nat → Nat → Set)
 _ = refl

@@ -8,7 +8,7 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _*_)
 open import Agda.Builtin.Reflection
 open import Agda.Builtin.Sigma using (Σ; _,_)
-open import Agda.Builtin.String using (String; primStringAppend)
+open import Agda.Builtin.String using (String)
 open import Agda.Builtin.Unit using (⊤)
 
 -----------------------------------------------------------------------
@@ -50,7 +50,7 @@ countArgumentsHeuristic _ = 0
 --     newly bound hidden variable:
 --     * A recursive call looks like `def func-name funcArgs`
 --     * Making the premise then looks something like
---       `def graph-name (funcArgs ++ (arg' visible (var i []))`,
+--       `def graph-name (funcArgs ++ (arg' visible (var i [])))`,
 --       for some De Bruijn index `i`
 -- * The final index of the constructor takes the patterns (LHS of
 --   clause) as arguments, plus the RHS as final argument, with
@@ -72,16 +72,16 @@ collectRecursiveCalls fName rhs = do
 
     go (var x args) = goArgs args
     go (con c args) = goArgs args
-    go (def f args) with primQNameEquality fName f
+    go (def f args) with fName ==n f
     ... | false = goArgs args
     ... | true  = do
       [] ← goArgs args
         where _ → typeError (strErr "collectRecursiveCalls: nested recursion is not supported" ∷ [])
       returnTC (args ∷ [])
     go (agda-sort s) = returnTC []
-    go (lit l) = returnTC []
-    go unknown = returnTC []
-    go _ =
+    go (lit l)       = returnTC []
+    go unknown       = returnTC []
+    go _             =
       typeError (strErr "collectRecursiveCalls: lam, pat-lam, and pi in the RHS are not supported" ∷ [])
 
     goArgs [] = returnTC []
@@ -93,22 +93,24 @@ collectRecursiveCalls fName rhs = do
 -- Defining the hidden arguments
 
 -- This turns all items in the telescope to hidden, and converts them
--- to abstractions. We exclude the arguments to the graph by assuming that
+-- to π-abstractions. We exclude the arguments to the graph by assuming that
 -- the first n items in the telescope correspond to the n parameters of the
 -- graph type. This should be correct, since we already made sure that we
 -- have exactly n graph parameters in `mkGraphType`.
-telToPi : Nat -- Number of graph arguments
-        → Telescope
-        → Type -- The remainder of the graph type
-        → Type
-telToPi (suc n) (_ ∷ tel) rest = telToPi n tel rest
-telToPi zero ((s , arg (arg-info _ m) t) ∷ tel) rest =
-  pi (arg (arg-info hidden m) t) (abs s (telToPi zero tel rest))
-telToPi _ [] rest = rest
+tel→π : Nat -- Number of graph arguments
+      → Telescope
+      → Type -- The remainder of the graph type
+      → Type
+tel→π (suc n) (_ ∷ tel) rest = tel→π n tel rest
+tel→π zero ((s , arg (arg-info _ m) t) ∷ tel) rest =
+  pi (arg (arg-info hidden m) t) (abs s (tel→π zero tel rest))
+tel→π _ [] rest = rest
 
-mkBinderTypes : Name → List (List (Arg Term)) → TC (List Type)
-mkBinderTypes fName [] =  returnTC []
-mkBinderTypes fName calls = do
+-- For each recursive call, this returns a type for the hidden binder
+-- representing the result of that recursive call
+mkBinders : Name → List (List (Arg Term)) → TC (List Type)
+mkBinders fName [] = returnTC []
+mkBinders fName calls = do
   ty ← getType fName
   go ty 0 calls
   where
@@ -118,37 +120,41 @@ mkBinderTypes fName calls = do
     go t n (args ∷ calls) = do
       -- In `resType`, only the function output remains,
       -- albeit with wrong variable indices, if it has any
-      resType ← removePiPrefix (length args) t
+      resType ← peelπ (length args) t
       -- We replace the variables in `resType`, by utilizing the arguments of
       -- the recursive call, for which we are defining a hidden binder.
       -- These arguments also contain the implicit arguments, which include
       -- variables that might be mentioned in the return type. By substituting
       -- these arguments, we replace any variables in `resType` with the correct
       -- term/variable
-      binder ← subst (reverse (unArg args)) resType
-      rest ← go t (suc n) calls
+      binder  ← subst (reverse (unArg args)) resType
+      rest    ← go t (suc n) calls
       -- Finally, we need all indices in `binder` to jump over the number of binders
       -- we've processed, which is `n`
       returnTC (weaken n binder ∷ rest)
 
-bindersToPi : List Type → Type → Type
-bindersToPi bs rest = go bs 0 rest
+-- This converts the lit of new binders representing the result of
+-- recursive calls to π-abstractions
+binders→π : List Type → Type → Type
+binders→π bs rest = go bs 0 rest
   where
     go : List Type → Nat → Type → Type
     go (b ∷ bs) n rest =
       pi (arg' hidden b)
-         (abs (primStringAppend "res-" (primShowInteger (pos n)))
+         (abs ("res-" ++s (primShowInteger (pos n)))
               (go bs (suc n) rest))
     go [] _ rest = rest
 
 -- Defining the premises --
 
+-- For each recursive call, this returns a premise that will be used
+-- as an index for a constructor
 mkPremises : Name → Nat → List (List (Arg Term)) → TC (List Type)
 mkPremises gName nRec calls = go 0 calls
   where
     -- `go` keeps track of which premise we are at, with 0 meaning first
     go : Nat → List (List (Arg Term)) → TC (List Type)
-    go _ [] =  returnTC []
+    go _ [] = returnTC []
     go n (args ∷ calls) = do
       ps ← go (suc n) calls
       -- To reach the arguments to the recursive call, the indices in the
@@ -159,32 +165,33 @@ mkPremises gName nRec calls = go 0 calls
           finalArgs = args' ++ (arg' visible (var (nRec - 1) []) ∷ [])
       returnTC ((def gName finalArgs) ∷ ps)
 
-premisesToPi : List Type → Type → Type
-premisesToPi (p ∷ ps) rest = pi (arg' visible p) (abs "_" (premisesToPi ps rest))
-premisesToPi [] rest = rest
+-- Turns each premise into a π-abstraction
+premises→π : List Type → Type → Type
+premises→π (p ∷ ps) rest = pi (arg' visible p) (abs "_" (premises→π ps rest))
+premises→π [] rest = rest
 
 -- Defining the arguments to the final index of the constructor
 
 -- The resulting term arguments represent all arguments to the final index
 -- of a constructor, except for the final argument. The first argument
 -- is the number of recursive call, required for weakening any De Bruijn indices.
-patArgsToTermArgs : Nat → List (Arg Pattern) → TC (List (Arg Term))
-patToTerm : Nat → Pattern → TC Term
+patterns→args : Nat → List (Arg Pattern) → TC (List (Arg Term))
+pattern→term  : Nat → Pattern → TC Term
 
-patArgsToTermArgs _    [] = returnTC []
-patArgsToTermArgs nRec (arg i p ∷ as) = do
-  p' ← patToTerm nRec p
-  as' ← patArgsToTermArgs nRec as
+patterns→args _    [] = returnTC []
+patterns→args nRec (arg i p ∷ as) = do
+  p'  ← pattern→term nRec p
+  as' ← patterns→args nRec as
   returnTC (arg i p' ∷ as')
 
-patToTerm nRec (con c as) = do
-  as' ← patArgsToTermArgs nRec as
+pattern→term nRec (con c as) = do
+  as' ← patterns→args nRec as
   returnTC (con c as')
-patToTerm _    (dot t) = returnTC t
-patToTerm nRec (var i) = returnTC (var (i + 2 * nRec) [])
-patToTerm _    (lit l) = returnTC (lit l)
-patToTerm _    (proj _) = typeError (strErr "patToTerm: `proj` is not supported" ∷ [])
-patToTerm _    (absurd _) = typeError (strErr "patToTerm: `absurd` is not supported" ∷ [])
+pattern→term _    (dot t)    = returnTC t
+pattern→term nRec (var i)    = returnTC (var (i + 2 * nRec) [])
+pattern→term _    (lit l)    = returnTC (lit l)
+pattern→term _    (proj _)   = typeError (strErr "pattern→term: `proj` is not supported" ∷ [])
+pattern→term _    (absurd _) = typeError (strErr "pattern→term: `absurd` is not supported" ∷ [])
 
 -- Makes only the final argument of the final constructor. It replaces
 -- recursive calls with variables of the hidden binders that represent the
@@ -196,7 +203,7 @@ mkFinalArg fName nRec rhs = do
   where
     -- `go` also keeps track of how many recursive calls we've seen, so
     -- we can calculate the correct De Bruijn index
-    go : Nat → Term → TC (Σ Term (λ _ → Nat))
+    go     : Nat → Term → TC (Σ Term (λ _ → Nat))
     goArgs : Nat → List (Arg Term) → TC (Σ (List (Arg Term)) (λ _ → Nat))
 
     -- For a variable, its index needs to jump over the premises and new binders,
@@ -207,7 +214,7 @@ mkFinalArg fName nRec rhs = do
     go nSeen (con c args) = do
       args' , nSeen' ← goArgs nSeen args
       returnTC (con c args' , nSeen')
-    go nSeen (def f args) with primQNameEquality fName f
+    go nSeen (def f args) with fName ==n f
     -- For now, when we see a non-recursive function call, we keep it in the
     -- type of the graph, instead of adding another premise with the type of
     -- the graph of the called function
@@ -224,8 +231,8 @@ mkFinalArg fName nRec rhs = do
       -- and go back to the right binder, depending on how many recursive calls
       -- we've already seen
       returnTC (var (2 * nRec - nSeen - 1) [] , suc (nSeen))
-    go nSeen unknown      = returnTC (unknown , nSeen)
-    go nSeen (lit l)      = returnTC (lit l , nSeen)
+    go nSeen unknown       = returnTC (unknown , nSeen)
+    go nSeen (lit l)       = returnTC (lit l , nSeen)
     go nSeen (agda-sort s) = returnTC (agda-sort s , nSeen)
     go _     _ =
       typeError (strErr "mkFinalArg: lam, pat-lam, and pi in the RHS are not supported" ∷ [])
@@ -246,15 +253,15 @@ Constructor = (Σ Name (λ _ → Σ Quantity (λ _ → Type)))
 -- with the `assemble` function
 record Ingredients : Set where
   field
-    cons       : Name
-    graph      : Name
-    tele       : Telescope       -- These are converted to hidden args
-    nArgs      : Nat             -- Number of graph arguments
-    binders    : List Type       -- Types of the fresh binders, one for each resursive call
-    premises   : List Type       -- One premise for each recursive call
-    finalArgs  : List (Arg Term) -- Arguments for final index, taken from LSH pattern
-                                 -- ++ RHS with recursive calls replaced with
-                                 -- variables
+    cons      : Name
+    graph     : Name
+    tele      : Telescope       -- These are converted to hidden args
+    nArgs     : Nat             -- Number of graph arguments
+    binders   : List Type       -- Types of the fresh binders, one for each resursive call
+    premises  : List Type       -- One premise for each recursive call
+    finalArgs : List (Arg Term) -- Arguments for final index, taken from LSH pattern
+                                -- ++ RHS with recursive calls replaced with
+                                -- variables
 open Ingredients
 
 cook : Ingredients → Constructor
@@ -267,26 +274,27 @@ cook record { cons      = cName
             ; finalArgs = finalArgs
             } = cName , quantity-ω , π
   where
-    finalIndex = def gName finalArgs
-    withPremises = premisesToPi premises finalIndex
-    withBinders = bindersToPi binders  withPremises
-    π = telToPi nArgs tele  withBinders
+    finalIndex   = def gName finalArgs
+    withPremises = premises→π premises finalIndex
+    withBinders  = binders→π binders  withPremises
+    π            = tel→π nArgs tele  withBinders
 
 mkConstructor : Nat → Name → Name → Name → Clause → TC Constructor
 mkConstructor nArgs gName fName cName (clause tel ps rhs) = do
   recCalls , nRec ← collectRecursiveCalls fName rhs
-  args            ← patArgsToTermArgs nRec ps
+  args            ← patterns→args nRec ps
   finalArg        ← mkFinalArg fName nRec rhs
-  binderTypes     ← mkBinderTypes fName recCalls
+  binderTypes     ← mkBinders fName recCalls
   premiseTypes    ← mkPremises gName nRec recCalls
-  let ingredients = record { cons      = cName
-                           ; graph     = gName
-                           ; tele      = tel
-                           ; nArgs     = nArgs
-                           ; binders   = binderTypes
-                           ; premises  = premiseTypes
-                           ; finalArgs = args ++ (finalArg ∷ [])
-                           }
+  let ingredients = record
+                      { cons      = cName
+                      ; graph     = gName
+                      ; tele      = tel
+                      ; nArgs     = nArgs
+                      ; binders   = binderTypes
+                      ; premises  = premiseTypes
+                      ; finalArgs = args ++ (finalArg ∷ [])
+                      }
   returnTC (cook ingredients)
 mkConstructor _ _ _ _ (absurd-clause _ _) =
   typeError (strErr "mkConstructor: absurd clauses are not supported" ∷ [])
@@ -296,7 +304,7 @@ mkConstructors nArgs gName fName cNames (function clauses) =
   go cNames clauses
   where
     go : List Name → List Clause → TC (List Constructor)
-    go []               []       = returnTC []
+    go [] [] = returnTC []
     go (cName ∷ cNames) (c ∷ cs) = do
       cons ← mkConstructor nArgs gName fName cName c
       rest ← go cNames cs

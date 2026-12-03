@@ -10,20 +10,22 @@ open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Unit using (⊤)
 
 mkGraph : Name → Name → List Name → Nat → TC ⊤
-mkGraph graph-name func-name constructors nArgs = do
-  ty ← getType func-name
-  d  ← getDefinition func-name
+mkGraph graphName funcName constructors nArgs = do
+  ty ← getType funcName
+  d  ← getDefinition funcName
   let graphTy = mkGraphType ty
-  cons ← mkConstructors nArgs graph-name func-name constructors d
-  declareData graph-name nArgs graphTy
-  defineData graph-name cons
+  cons ← mkConstructors nArgs graphName funcName constructors d
+  declareData graphName nArgs graphTy
+  defineData graphName cons
 
+-- The number of arguments to the graph type can also be inferred,
+-- by using a heuristic (see `GraphMe.Base.countArgumentsHeuristic`)
 mkGraph' : Name → Name → List Name → TC ⊤
-mkGraph' graph-name func-name constructors = do
-  ty ← getType func-name
-  d  ← getDefinition func-name
+mkGraph' graphName funcName constructors = do
+  ty ← getType funcName
+  d  ← getDefinition funcName
   let nArgs   = countArgumentsHeuristic ty
       graphTy = mkGraphType ty
-  cons ← mkConstructors nArgs graph-name func-name constructors d
-  declareData graph-name nArgs graphTy
-  defineData graph-name cons
+  cons ← mkConstructors nArgs graphName funcName constructors d
+  declareData graphName nArgs graphTy
+  defineData graphName cons

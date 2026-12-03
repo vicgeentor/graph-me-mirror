@@ -1,3 +1,4 @@
+{-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module GraphMe.Examples.Append where
 
 open import GraphMe
@@ -14,11 +15,6 @@ _++_ : {A : Set} (xs ys : List A) → List A
 
 unquoteDecl data Append constructor base step =
   mkGraph Append (quote _++_) (base ∷ step ∷ []) 1
-
--- For this example, we could also call `mkGraph'`,
--- without specifying the number of arguments
-unquoteDecl data Append' constructor base' step' =
-  mkGraph' Append' (quote _++_) (base' ∷ step' ∷ [])
 
 _ : typeOf Append ≡ ({A : Set} → List A → List A → List A → Set)
 _ = refl

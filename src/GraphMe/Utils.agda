@@ -1,23 +1,14 @@
 module GraphMe.Utils where
 
-open import Agda.Builtin.Bool using (true; false)
+open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _<_)
 open import Agda.Builtin.Reflection
 open import Agda.Builtin.Sigma using (_,_)
+open import Agda.Builtin.String using (String; primStringAppend)
 open import Agda.Builtin.Unit using (⊤)
-
--- This allows for do-notation
-_>>=_ : ∀ {a b} {A : Set a} {B : Set b} → TC A → (A → TC B) → TC B
-_>>=_ = bindTC
-_>>_ : ∀ {a b} {A : Set a} {B : Set b} → TC A → TC B → TC B
-_>>_ = λ p q → p >>= (λ _ → q)
-
--- Default argument generator
-arg' : {A : Set} → Visibility → A → Arg A
-arg' v = arg (arg-info v (modality relevant quantity-ω))
 
 -- List helpers
 
@@ -45,7 +36,22 @@ _!!_ : {A : Set} → List A → Nat → Maybe A
 (x ∷ xs) !! zero = just x
 (x ∷ xs) !! (suc n) = xs !! n
 
--- AST helpers
+-- String helpers
+
+_++s_ : String → String → String
+s₁ ++s s₂ = primStringAppend s₁ s₂
+
+-- Reflection helpers
+
+-- This allows for do-notation
+_>>=_ : ∀ {a b} {A : Set a} {B : Set b} → TC A → (A → TC B) → TC B
+_>>=_ = bindTC
+_>>_ : ∀ {a b} {A : Set a} {B : Set b} → TC A → TC B → TC B
+_>>_ = λ p q → p >>= (λ _ → q)
+
+-- Default argument generator
+arg' : {A : Set} → Visibility → A → Arg A
+arg' v = arg (arg-info v (modality relevant quantity-ω))
 
 -- Weakening De Bruijn indices
 weaken         : (by : Nat) → Term               → Term
@@ -72,12 +78,12 @@ weakenTerm by (lit l) = lit l
 weakenTerm by (meta x as) = meta x (weakenArgs by as)
 weakenTerm by unknown = unknown
 
-weakenArg by (arg i t) = arg i (weakenTerm by t)
+weakenArg  by (arg i t) = arg i (weakenTerm by t)
 weakenArgs by [] =  []
 weakenArgs by (a ∷ as) = weakenArg by a ∷ weakenArgs by as
 
-weakenClause by (clause tel ps t) = clause (weakenTel by tel) (weakenPats by ps) (weakenTerm by t)
-weakenClause by (absurd-clause tel ps) = absurd-clause (weakenTel by tel) (weakenPats by ps)
+weakenClause  by (clause tel ps t) = clause (weakenTel by tel) (weakenPats by ps) (weakenTerm by t)
+weakenClause  by (absurd-clause tel ps) = absurd-clause (weakenTel by tel) (weakenPats by ps)
 weakenClauses by [] = []
 weakenClauses by (c ∷ cs) = weakenClause by c ∷ weakenClauses by cs
 
@@ -91,25 +97,25 @@ weakenSort by unknown = unknown
 weakenTel by [] = []
 weakenTel by ((x , ty) ∷ tel) =  (x , weakenArg by ty) ∷ weakenTel by tel
 
-weakenPat by (con c ps) = con c (weakenPats by ps)
-weakenPat by (dot t) = dot (weakenTerm by t)
-weakenPat by (var i) = var (i + by)
-weakenPat by (lit l) = lit l
-weakenPat by (proj f) = proj f
-weakenPat by (absurd x) = absurd (x + by)
+weakenPat  by (con c ps) = con c (weakenPats by ps)
+weakenPat  by (dot t) = dot (weakenTerm by t)
+weakenPat  by (var i) = var (i + by)
+weakenPat  by (lit l) = lit l
+weakenPat  by (proj f) = proj f
+weakenPat  by (absurd x) = absurd (x + by)
 weakenPats by [] = []
 weakenPats by (arg i p ∷ ps) = arg i (weakenPat by p) ∷ weakenPats by ps
 
--- Removing the first n pi binders, or failing if there are less than n binders
-removePiPrefix : Nat → Type → TC Type
-removePiPrefix (suc n) (pi a (abs s t)) = removePiPrefix n t
-removePiPrefix zero    rest     = returnTC rest
-removePiPrefix (suc n) _        =
-  typeError (strErr "removePiPrefix: there are less than n pi binders" ∷ [])
+-- Removes the first n π binders, or fails if there are less than n binders
+peelπ : Nat → Type → TC Type
+peelπ (suc n) (pi a (abs s t)) = peelπ n t
+peelπ zero    rest             = returnTC rest
+peelπ (suc n) _ =
+  typeError (strErr "peelπ: there are less than n π binders" ∷ [])
 
 -- Substitution: replaces variables in a term, where the index i in the given
 -- list replaces variable i in the term
-subst : List Term → Term → TC Term
+subst     : List Term → Term → TC Term
 substArgs : List Term → List (Arg Term) → TC (List (Arg Term))
 substSort : List Term → Sort → TC Sort
 
@@ -127,7 +133,7 @@ subst xs (agda-sort s) = do
   returnTC (agda-sort s')
 subst xs (lit l) = returnTC (lit l)
 subst xs unknown = returnTC unknown
-subst _  _  =
+subst _  _ =
   typeError (strErr "subst: lam, pat-lam, meta, and pi are not supported" ∷ [])
 
 substArgs xs [] = returnTC []
@@ -139,18 +145,21 @@ substArgs xs (arg i t ∷ args) = do
 substSort xs (set t) = do
   t' ← subst xs t
   returnTC (set t')
-substSort xs (lit n) = returnTC (lit n)
+substSort xs (lit n)  = returnTC (lit n)
 substSort xs (prop t) = do
   t' ← subst xs t
   returnTC (prop t')
 substSort xs (propLit n) = returnTC (propLit n)
-substSort xs (inf n) = returnTC (inf n)
-substSort xs unknown = returnTC unknown
+substSort xs (inf n)     = returnTC (inf n)
+substSort xs unknown     = returnTC unknown
 
 -- Unwrap argument lists
 unArg : {A : Set} → List (Arg A) → List A
 unArg [] = []
 unArg (arg i x ∷ args) = x ∷ unArg args
+
+_==n_ : Name → Name → Bool
+n₁ ==n n₂ = primQNameEquality n₁ n₂
 
 -- Proof helpers
 
@@ -176,22 +185,22 @@ macro
   showTypeOf : Name → Term → TC ⊤
   showTypeOf name' _ = do
     ty ← getType name'
-    typeError (strErr "Type: " ∷ termErr ty ∷ strErr "\n" ∷ [])
+    typeError (termErr ty ∷ [])
 
   showTermOf : Term → Term → TC ⊤
   showTermOf t _ = do
     t' ← quoteTC t
-    typeError (strErr "Term: " ∷ termErr t' ∷ strErr "\n" ∷ [])
+    typeError (termErr t' ∷ [])
 
   showClausesOf : Name → Term → TC ⊤
   showClausesOf name' _ = do
     function cs ← getDefinition name'
       where _ → typeError (strErr "not a function" ∷ [])
     cs' ← quoteTC cs
-    typeError (strErr "Clauses " ∷ termErr cs' ∷ strErr "\n" ∷ [])
+    typeError (termErr cs' ∷ [])
 
   showConstructor : Name → Term → TC ⊤
   showConstructor name' _ = do
     ty ← getType name'
     ty' ← quoteTC ty
-    typeError (strErr "Type: " ∷ termErr ty' ∷ strErr "\n" ∷ [])
+    typeError (termErr ty' ∷ [])

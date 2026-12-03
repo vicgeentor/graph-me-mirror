@@ -1,3 +1,4 @@
+{-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module GraphMe.Examples.Reverse where
 
 open import GraphMe
@@ -7,12 +8,12 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Reflection
 
-reverse-acc : {A : Set} (xs acc : List A) → List A
-reverse-acc [] acc = acc
-reverse-acc (x ∷ xs) acc = reverse-acc xs (x ∷ acc)
+reverseAcc : {A : Set} (xs acc : List A) → List A
+reverseAcc [] acc = acc
+reverseAcc (x ∷ xs) acc = reverseAcc xs (x ∷ acc)
 
 unquoteDecl data ReverseAcc constructor base step =
-  mkGraph ReverseAcc (quote reverse-acc) (base ∷ step ∷ []) 1
+  mkGraph ReverseAcc (quote reverseAcc) (base ∷ step ∷ []) 1
 
 _ : typeOf ReverseAcc ≡ ({A : Set} → List A → List A → List A → Set)
 _ = refl
@@ -32,10 +33,10 @@ private
     A : Set
     xs ys zs : List A
 
-ReverseAcc-sound : ReverseAcc xs ys zs → reverse-acc xs ys ≡ zs
+ReverseAcc-sound : ReverseAcc xs ys zs → reverseAcc xs ys ≡ zs
 ReverseAcc-sound base = refl
 ReverseAcc-sound (step r) = ReverseAcc-sound r
 
-ReverseAcc-complete : reverse-acc xs ys ≡ zs → ReverseAcc xs ys zs
+ReverseAcc-complete : reverseAcc xs ys ≡ zs → ReverseAcc xs ys zs
 ReverseAcc-complete {xs = []} refl = base
 ReverseAcc-complete {xs = x ∷ xs} refl = step (ReverseAcc-complete refl)
