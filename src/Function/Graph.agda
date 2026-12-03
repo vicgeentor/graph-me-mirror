@@ -1,7 +1,7 @@
-module GraphMe where
+module Function.Graph where
 
-open import GraphMe.Base public
-open import GraphMe.Utils
+open import Function.Graph.Base public
+open import Function.Graph.Utils
 
 open import Agda.Builtin.List using (List; [])
 open import Agda.Builtin.Nat using (Nat)
@@ -19,7 +19,7 @@ mkGraph graphName funcName constructors nArgs = do
   defineData graphName cons
 
 -- The number of arguments to the graph type can also be inferred,
--- by using a heuristic (see `GraphMe.Base.countArgumentsHeuristic`)
+-- by using a heuristic (see `Function.Graph.Base.countArgumentsHeuristic`)
 mkGraph' : Name → Name → List Name → TC ⊤
 mkGraph' graphName funcName constructors = do
   ty ← getType funcName

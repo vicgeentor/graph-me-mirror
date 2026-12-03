@@ -1,6 +1,6 @@
-module GraphMe.Base where
+module Function.Graph.Base where
 
-open import GraphMe.Utils
+open import Function.Graph.Utils
 
 open import Agda.Builtin.Bool using (true; false)
 open import Agda.Builtin.Int using (pos; primShowInteger)
@@ -16,7 +16,7 @@ open import Agda.Builtin.Unit using (⊤)
 
 -- Approach:
 -- * We simply add `→ Set` to the type of the function
--- * When we call `declareData` in `GraphMe.mkGraph`, we state how many
+-- * When we call `declareData` in `Function.Graph.mkGraph`, we state how many
 --   indices in the generated type correspond to arguments of the graph type
 -- * As an alternative, one can also use a heuristic to count the number of
 --   arguments from the function type

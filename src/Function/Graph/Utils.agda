@@ -1,4 +1,4 @@
-module GraphMe.Utils where
+module Function.Graph.Utils where
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)

@@ -1,8 +1,8 @@
 {-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
-module GraphMe.Examples.Reverse where
+module Function.Graph.Examples.Reverse where
 
-open import GraphMe
-open import GraphMe.Utils
+open import Function.Graph
+open import Function.Graph.Utils
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)

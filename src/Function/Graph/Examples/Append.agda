@@ -1,8 +1,8 @@
 {-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
-module GraphMe.Examples.Append where
+module Function.Graph.Examples.Append where
 
-open import GraphMe
-open import GraphMe.Utils hiding (_++_)
+open import Function.Graph
+open import Function.Graph.Utils hiding (_++_)
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
