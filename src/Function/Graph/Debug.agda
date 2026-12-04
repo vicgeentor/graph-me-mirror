@@ -1,7 +1,7 @@
 module Function.Graph.Debug where
 
 open import Function.Graph.Utils.Reflection
-open import Function.Graph.Utils.Miscellaneous
+open import Function.Graph.Utils.Misc
 
 open import Agda.Builtin.Reflection
 open import Agda.Builtin.List using ([]; _∷_)

@@ -1,4 +1,4 @@
-module Function.Graph.Utils.Miscellaneous where
+module Function.Graph.Utils.Misc where
 
 -- Miscellaneous helpers
 

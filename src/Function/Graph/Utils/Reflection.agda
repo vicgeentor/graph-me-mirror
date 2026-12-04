@@ -3,7 +3,7 @@ module Function.Graph.Utils.Reflection where
 -- Reflection helper functions
 
 open import Function.Graph.Utils.List
-open import Function.Graph.Utils.Miscellaneous
+open import Function.Graph.Utils.Misc
 
 open import Agda.Builtin.Bool using (Bool)
 open import Agda.Builtin.List using (List; []; _∷_)

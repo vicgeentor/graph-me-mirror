@@ -1,7 +1,7 @@
 module Function.Graph.Base where
 
 open import Function.Graph.Utils.List
-open import Function.Graph.Utils.Miscellaneous
+open import Function.Graph.Utils.Misc
 open import Function.Graph.Utils.Reflection
 
 open import Agda.Builtin.Bool using (true; false)
@@ -287,80 +287,3 @@ mkConstructors nArgs fType gName fName cNames (function clauses) =
       error "mkConstructors: number of constructor names ≠ number of clauses"
 mkConstructors _ _ _ _ _ _ =
   error "mkConstructors: input is not a function"
-
-macro
-  -- Useful macros for inspecting generated function graphs --
-
-  typeOf : Name → Term → TC ⊤
-  typeOf name' hole = do
-    ty ← getType name'
-    unify hole ty
-
-  nCalls : Name → Term → TC ⊤
-  nCalls name' hole = do
-    data-type _ cons ← getDefinition name'
-      where _ → typeError $ strErr "nCalls: "
-                          ∷ nameErr name'
-                          ∷ strErr " is not a data type" ∷ []
-    calls ← countCalls cons
-    unify hole $ lit (nat calls)
-    where
-      countCalls        : List Name       → TC Nat
-      countCallsTerm    : Term            → TC Nat
-      countCallsArgs    : List (Arg Term) → TC Nat
-      countCallsDef     : Definition      → TC Nat
-      countCallsClause  : Clause          → TC Nat
-      countCallsClauses : List Clause     → TC Nat
-      countCallsSort    : Sort            → TC Nat
-
-      countCalls [] = pure 0
-      countCalls (c ∷ cs) = do
-        ty ← getType c
-        n  ← countCallsTerm ty
-        n' ← countCalls cs
-        pure $ n + n'
-
-      countCallsTerm (var i args) = countCallsArgs args
-      countCallsTerm (con c args) = countCallsArgs args
-      countCallsTerm (def f args) = do
-        d  ← getDefinition f
-        n  ← countCallsDef d
-        n' ← countCallsArgs args
-        pure $ n + n'
-      countCallsTerm (lam v (abs s t)) = countCallsTerm t
-      countCallsTerm (pat-lam cs args) = do
-        n₁ ← countCallsClauses cs
-        n₂ ← countCallsArgs args
-        pure $ n₁ + n₂
-      countCallsTerm (pi (arg i t₁) (abs s t₂)) = do
-        n₁ ← countCallsTerm t₁
-        n₂ ← countCallsTerm t₂
-        pure $ n₁ + n₂
-      countCallsTerm (agda-sort s) = countCallsSort s
-      countCallsTerm (lit l) = pure 0
-      countCallsTerm (meta x args) = countCallsArgs args
-      countCallsTerm unknown = pure 0
-
-      countCallsArgs [] = pure 0
-      countCallsArgs (arg i t ∷ as) = do
-        n  ← countCallsTerm t
-        n' ← countCallsArgs as
-        pure $ n + n'
-
-      countCallsDef (function _) = pure 1
-      countCallsDef _            = pure 0
-
-      countCallsClause (clause tel ps t) = countCallsTerm t
-      countCallsClause (absurd-clause tel ps) = pure 0
-      countCallsClauses [] = pure 0
-      countCallsClauses (c ∷ cs) = do
-        n₁ ← countCallsClause c
-        n₂ ← countCallsClauses cs
-        pure $ n₁ + n₂
-
-      countCallsSort (set t) = countCallsTerm t
-      countCallsSort (lit n) = pure 0
-      countCallsSort (prop t) = countCallsTerm t
-      countCallsSort (propLit n) = pure 0
-      countCallsSort (inf n) = pure 0
-      countCallsSort unknown = pure 0
