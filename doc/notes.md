@@ -36,7 +36,8 @@ completeness proof generation, etc.
   wrong terms
 - [ ] Write a function that checks whether the first n clause
   arguments are variables and that they correspond to the first
-  n telescope entries
+  n telescope entries. Or do some research into how dot patterns
+  and such are represented (if present at all) in telescopes
 - [ ] Once we support calls to other functions, error out when
   we find more than 0 calls in the graph type
 - [ ] Support `with` clauses
