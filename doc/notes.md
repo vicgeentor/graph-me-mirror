@@ -2,26 +2,27 @@
 
 ## Project outline
 
-1. 03-12-2026: Allow for graph generation of `append`
+1. [x] 03-12-2026: Allow for graph generation of `append`
    - Also show soundness and completeness
-2. 03-12-2026: Generalize so we can also generate graph of
+2. [x] 03-12-2026: Generalize so we can also generate graph of
    `reverse-acc`
    - Also show soundness and completeness
-3. 10-12-2026: Be able to generate graph of `slow-reverse`, this
-   graph also has a constructor that has the graph of `append`
-   as index
+3. [ ] 10-12-2026: Be able to generate graph of `slow-reverse`,
+   this graph also has a constructor that has the graph of
+   `append` as index
    - Also show soundness and completeness
-4. 17-12-2026: Be able to generate graph of `insert`, with three
-   constructors
+4. [ ] 17-12-2026: Be able to generate graph of `insert`, with
+   three constructors
    - Also show soundness and completeness
-5. 17-12-2026: Be able to generate graph of slow `fib`, which
-   has two recursive calls in the RHS
+5. [ ] 17-12-2026: Be able to generate graph of slow `fib`,
+   which has two recursive calls in the RHS
    - Also show soundness and completeness
-6. 07-1-2026: Generalize to sets with arbitrary levels
-7. 14-1-2027: Add support for mutual recursion
-8. 28-1-2027: Add support for higher-order functions
-9. Next steps (like cost function generation, soundness and
-   completeness proof generation, etc.)
+6. [ ] 07-1-2026: Generalize to sets with arbitrary levels
+7. [ ] 14-1-2027: Add support for mutual recursion
+8. [ ] 28-1-2027: Add support for higher-order functions
+
+Next steps: like cost function generation, soundness and
+completeness proof generation, etc.
 
 ## TODO
 
@@ -40,6 +41,8 @@
   we find more than 0 calls in the graph type
 - [ ] Support `with` clauses
 - [ ] Support `where` clauses
+- [ ] Rewrite (some) traversals with a general traversal
+  function (maybe the one in the standard library)
 
 ## Useful papers
 
