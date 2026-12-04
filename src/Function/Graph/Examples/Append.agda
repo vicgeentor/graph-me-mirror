@@ -40,7 +40,7 @@ Append-sound (step r) = cong (_ ∷_) (Append-sound r)
 
 Append-complete : xs ++ ys ≡ zs → Append xs ys zs
 Append-complete {xs = []} refl = base
-Append-complete {xs = x ∷ xs} refl = step (Append-complete refl)
+Append-complete {xs = _ ∷ _} refl = step (Append-complete refl)
 
 _ : nCalls Append ≡ 0
 _ = refl

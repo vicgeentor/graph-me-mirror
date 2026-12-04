@@ -42,9 +42,9 @@ Fib-sound base-1 = refl
 Fib-sound (step r₁ r₂) = cong₂ (_+_) (Fib-sound r₁) (Fib-sound r₂)
 
 Fib-complete : {n m : Nat} → fib n ≡ m → Fib n m
-Fib-complete {zero} {m} refl = base-0
-Fib-complete {suc zero} {.(fib 1)} refl = base-1
-Fib-complete {suc (suc n)} {.(fib (suc (suc n)))} refl =
+Fib-complete {n = zero} refl = base-0
+Fib-complete {n = suc zero} refl = base-1
+Fib-complete {n = suc (suc _)} refl =
   step (Fib-complete refl) (Fib-complete refl)
 
 -- For now, the call to `_+_` is fine
