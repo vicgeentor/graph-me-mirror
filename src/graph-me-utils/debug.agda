@@ -1,14 +1,17 @@
-module Function.Graph.Debug where
+module graph-me-utils.debug where
 
-open import Function.Graph.Utils.Reflection
-open import Function.Graph.Utils.Misc
+-- Useful macros for debugging
 
-open import Agda.Builtin.Reflection
 open import Agda.Builtin.List using ([]; _∷_)
+open import Agda.Builtin.Reflection
+  using ( Name; Term; TC; function; quoteTC
+        ; getDefinition; getType
+        ; typeError; termErr)
+open import Agda.Builtin.Unit using (⊤)
+open import graph-me-utils.misc using (_$_)
+open import graph-me-utils.reflection using (_>>=_; _>>_; error)
 
 macro
-  -- Useful macros for testing --
-
   showTypeOf : Name → Term → TC ⊤
   showTypeOf name' _ = do
     ty ← getType name'

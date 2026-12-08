@@ -81,3 +81,36 @@ A x xs ys for premise2 shifts by 4 (nRec + 1) from rhs
 A x xs ys for premise2 shifts by 5 (nRec + 2) from rhs
 
 ```
+
+### Example useful for writing the `replaceNestedCalls` function:
+
+collectCalls of
+
+```
+fib (suc (suc n)) = fib (suc n) + fib n
+```
+
+gives
+
+```
+fib , [(suc n)] :: -- index 0
+[fib] , n :: -- index 1
+_+_ , [fib (suc n), fib n] :: -- index 2
+[]
+```
+
+So when defining the constructor
+
+```agda
+step'  : {n res₀ res₁ res₂ : Nat}
+       → Fib' (suc n) res₀
+       → Fib' n res₁
+       → Plus res₀ res₁ res₂
+       → Fib' (suc (suc n)) res₂
+```
+
+replacing calls inside _+_, the first call should become
+`var 5 []`, and the second call should become `var 4 []`, which
+corresponds to `nCalls - index` and `nCalls - index + 1`,
+respectively, where `index` is the index in the list of calls
+we're traversing.

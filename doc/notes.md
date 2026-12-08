@@ -7,15 +7,15 @@
 2. [x] 03-12-2026: Generalize so we can also generate graph of
    `reverse-acc`
    - Also show soundness and completeness
-3. [ ] 10-12-2026: Be able to generate graph of `slow-reverse`,
+3. [x] 10-12-2026: Be able to generate graph of `slow-reverse`,
    this graph also has a constructor that has the graph of
    `append` as index
    - Also show soundness and completeness
-4. [ ] 17-12-2026: Be able to generate graph of `insert`, with
-   three constructors
-   - Also show soundness and completeness
-5. [ ] 17-12-2026: Be able to generate graph of slow `fib`,
+4. [x] 10-12-2026: Be able to generate graph of slow `fib`,
    which has two recursive calls in the RHS
+   - Also show soundness and completeness
+5. [ ] 17-12-2026: Be able to generate graph of `insert`, with
+   three constructors
    - Also show soundness and completeness
 6. [ ] 07-1-2026: Generalize to sets with arbitrary levels
 7. [ ] 14-1-2027: Add support for mutual recursion
@@ -40,6 +40,8 @@ completeness proof generation, etc.
   and such are represented (if present at all) in telescopes
 - [ ] Once we support calls to other functions, error out when
   we find more than 0 calls in the graph type
+- [ ] Assert that each monus (`_-_`) doesn't wrongly truncate at
+  0
 - [ ] Support `with` clauses
 - [ ] Support `where` clauses
 - [ ] Rewrite (some) traversals with a general traversal
