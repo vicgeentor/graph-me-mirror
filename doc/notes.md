@@ -26,12 +26,6 @@ completeness proof generation, etc.
 
 ## TODO
 
-- [x] Make nArgs a argument provided by the user, and a
-  heuristic option
-- [x] Generate graph for append
-- [x] Prove soundness and completeness of append graph
-- [x] Add sanity check for generated graph: there should be no
-  function calls in the type of the constructors
 - [ ] Make error reporting prettier by for instance showing
   wrong terms
 - [ ] Write a function that checks whether the first n clause

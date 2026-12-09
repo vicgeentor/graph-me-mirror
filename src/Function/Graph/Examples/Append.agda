@@ -1,7 +1,7 @@
 {-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module Function.Graph.Examples.Append where
 
-open import Function.Graph using (mkGraph; typeOf; nCalls)
+open import Function.Graph using (mkGraph; typeOf)
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -35,6 +35,3 @@ Append-sound (step r) = cong (_ ∷_) (Append-sound r)
 Append-complete : ∀ {A} {xs ys zs : List A} → xs ++ ys ≡ zs → Append xs ys zs
 Append-complete {xs = []} refl = base
 Append-complete {xs = _ ∷ _} refl = step (Append-complete refl)
-
-_ : nCalls Append ≡ 0
-_ = refl

@@ -49,16 +49,13 @@ Graphs = Mapₙ Name
 Call : Set
 Call = Name × List (Arg Term) × Nat
 
-Calls : Set
-Calls = List Call
-
 -- This returns each function call in the RHS of a clause. Calls are collected
 -- in evaluation order, so nested calls first and from left to right.
-collectCalls : Term → TC Calls
+collectCalls : Term → TC (List Call)
 collectCalls rhs = go rhs
   where
-    go : Term → TC Calls
-    goArgs : List (Arg Term) → TC Calls
+    go : Term → TC (List Call)
+    goArgs : List (Arg Term) → TC (List Call)
 
     go (var _ args) = goArgs args
     go (con _ args) = goArgs args
@@ -137,11 +134,11 @@ replaceCallsArgs base n (arg i t ∷ as) = do
 -- TODO: if the type of a binder depends on the result of another function call
 -- in the rhs, then then it should point to the other hidden binder representing
 -- that call. We could maybe utilize `replaceCalls` here.
-mkBinders : Calls → TC (List Type)
+mkBinders : List Call → TC (List Type)
 mkBinders calls = go 0 calls
   where
     -- `go` keeps track of how many binders we already added.
-    go : Nat → Calls → TC (List Type)
+    go : Nat → List Call → TC (List Type)
     go _ [] = pure []
     go n ((fName , args , nNested) ∷ calls) = do
       ty ← getType fName
@@ -164,12 +161,12 @@ mkBinders calls = go 0 calls
 
 -- For each function call, this returns a premise that will be used
 -- as an index for a constructor.
-mkPremises : Graphs → Calls → TC (List Type)
+mkPremises : Graphs → List Call → TC (List Type)
 mkPremises graphs calls = go 0 calls
   where
     nCalls = length calls
     -- `go` keeps track of which premise we are at, starting from 0.
-    go : Nat → Calls → TC (List Type)
+    go : Nat → List Call → TC (List Type)
     go _ [] = pure []
     go n ((fName , args , nNested) ∷ cs) with lookupₙ fName graphs
     ... | nothing    = error "mkPremises: graph of function not found"
@@ -192,7 +189,7 @@ mkPremises graphs calls = go 0 calls
 -- of a constructor, except for the final argument. The first argument
 -- is the number of recursive calls, required for weakening any De Bruijn
 -- indices.
-patterns→args : Calls → List (Arg Pattern) → TC (List (Arg Term))
+patterns→args : List Call → List (Arg Pattern) → TC (List (Arg Term))
 patterns→args calls args = goArgs args
   where
     nCalls = length calls
@@ -215,7 +212,7 @@ patterns→args calls args = goArgs args
 -- Returns only the final argument of the final constructor. It replaces
 -- function calls with variables of the hidden binders that represent those
 -- calls.
-mkFinalArg : Calls → Term → TC (Arg Term)
+mkFinalArg : List Call → Term → TC (Arg Term)
 mkFinalArg calls rhs = do
   result , _ ← replaceCalls (2 * nCalls) 0 (weakenTerm (2 * nCalls) rhs)
   pure $ vArg visible result
@@ -264,14 +261,14 @@ premises→Π [] rest = pure rest
 
 mkConstructor : Nat → Name → Graphs → Name → Clause → TC Constructor
 mkConstructor nArgs gName graphs cName (clause tel ps rhs) = do
-  calls          ← collectCalls rhs
-  args           ← patterns→args calls ps
-  finalArg       ← mkFinalArg calls rhs
-  binders        ← mkBinders calls
-  premises       ← mkPremises graphs calls
-  withPremises   ← premises→Π premises (def gName (args ++ (finalArg ∷ [])))
-  withBinders    ← binders→Π binders withPremises
-  conType        ← tel→Π nArgs tel withBinders
+  calls        ← collectCalls rhs
+  args         ← patterns→args calls ps
+  finalArg     ← mkFinalArg calls rhs
+  binders      ← mkBinders calls
+  premises     ← mkPremises graphs calls
+  withPremises ← premises→Π premises (def gName (args ++ (finalArg ∷ [])))
+  withBinders  ← binders→Π binders withPremises
+  conType      ← tel→Π nArgs tel withBinders
   pure $ cName , quantity-ω , conType
 mkConstructor _ _ _ _ (absurd-clause _ _) =
   error "mkConstructor: absurd clauses are not supported"
@@ -290,3 +287,63 @@ mkConstructors nArgs gName graphs cNames (function clauses) =
       error "mkConstructors: number of constructor names ≠ number of clauses"
 mkConstructors _ _ _ _ _ =
   error "mkConstructors: input is not a function"
+
+-- This function counts the number of function calls in the RHS of
+nCallsInCons : List Constructor → TC Nat
+nCallsInCons calls = go calls
+  where
+    go        : List Constructor → TC Nat
+    goTerm    : Term             → TC Nat
+    goArgs    : List (Arg Term)  → TC Nat
+    goClause  : Clause           → TC Nat
+    goClauses : List Clause      → TC Nat
+    goSort    : Sort             → TC Nat
+
+    go [] = pure 0
+    go ((_ , _ , ty) ∷ cs) = do
+      n  ← goTerm ty
+      n' ← go cs
+      pure $ n + n'
+
+    goTerm (var i args) = goArgs args
+    goTerm (con c args) = goArgs args
+    goTerm (def f args) = do
+      d  ← getDefinition f
+      n' ← goArgs args
+      case d of λ where
+        (function _) → pure $ suc n'
+        _            → pure n'
+    goTerm (lam v (abs s t)) = goTerm t
+    goTerm (pat-lam cs args) = do
+      n₁ ← goClauses cs
+      n₂ ← goArgs args
+      pure $ n₁ + n₂
+    goTerm (pi (arg i t₁) (abs s t₂)) = do
+      n₁ ← goTerm t₁
+      n₂ ← goTerm t₂
+      pure $ n₁ + n₂
+    goTerm (agda-sort s) = goSort s
+    goTerm (lit l) = pure 0
+    goTerm (meta x args) = goArgs args
+    goTerm unknown = pure 0
+
+    goArgs [] = pure 0
+    goArgs (arg i t ∷ as) = do
+      n  ← goTerm t
+      n' ← goArgs as
+      pure $ n + n'
+
+    goClause (clause tel ps t) = goTerm t
+    goClause (absurd-clause tel ps) = pure 0
+    goClauses [] = pure 0
+    goClauses (c ∷ cs) = do
+      n₁ ← goClause c
+      n₂ ← goClauses cs
+      pure $ n₁ + n₂
+
+    goSort (set t) = goTerm t
+    goSort (lit n) = pure 0
+    goSort (prop t) = goTerm t
+    goSort (propLit n) = pure 0
+    goSort (inf n) = pure 0
+    goSort unknown = pure 0

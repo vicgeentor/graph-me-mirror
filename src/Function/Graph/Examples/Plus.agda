@@ -1,6 +1,6 @@
 module Function.Graph.Examples.Plus where
 
-open import Function.Graph using (mkGraph; typeOf; nCalls)
+open import Function.Graph using (mkGraph; typeOf)
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -28,6 +28,3 @@ Plus-sound (step r) = cong suc (Plus-sound r)
 Plus-complete : ∀ {n m l} → n + m ≡ l → Plus n m l
 Plus-complete {n = zero} refl = base
 Plus-complete {n = suc _} refl = step (Plus-complete refl)
-
-_ : nCalls Plus ≡ 0
-_ = refl

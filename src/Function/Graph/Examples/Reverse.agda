@@ -1,7 +1,7 @@
 {-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module Function.Graph.Examples.Reverse where
 
-open import Function.Graph using (mkGraph; typeOf; nCalls)
+open import Function.Graph using (mkGraph; typeOf)
 open import Function.Graph.Examples.Append
   using (Append; _++_; Append-sound; Append-complete)
 
@@ -42,9 +42,6 @@ ReverseAcc-complete : ∀ {A} {xs ys zs : List A}
 ReverseAcc-complete {xs = []} refl = baseₐ
 ReverseAcc-complete {xs = x ∷ xs} refl = stepₐ (ReverseAcc-complete refl)
 
-_ : nCalls ReverseAcc ≡ 0
-_ = refl
-
 -- Slow reverse with many calls to _++_ --
 
 slowReverse : {A : Set} → List A → List A
@@ -84,6 +81,3 @@ SlowReverse-complete : ∀ {A} {xs ys : List A}
 SlowReverse-complete {xs = []} refl = baseₛ
 SlowReverse-complete {xs = _ ∷ _} refl =
   stepₛ (SlowReverse-complete refl) (Append-complete refl)
-
-_ : nCalls SlowReverse ≡ 0
-_ = refl

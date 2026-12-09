@@ -1,7 +1,7 @@
 {-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module Function.Graph.Examples.Fib where
 
-open import Function.Graph using (mkGraph; typeOf; nCalls)
+open import Function.Graph using (mkGraph; typeOf)
 open import Function.Graph.Examples.Plus
   using (Plus; Plus-sound; Plus-complete)
 
@@ -53,6 +53,3 @@ Fib-complete {n = zero} refl = base₀
 Fib-complete {n = suc zero} refl = base₁
 Fib-complete {n = suc (suc _)} refl =
   step (Fib-complete refl) (Fib-complete refl) (Plus-complete refl)
-
-_ : nCalls Fib ≡ 0
-_ = refl

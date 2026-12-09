@@ -8,6 +8,7 @@ open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.String using (String; primStringAppend)
+open import Agda.Builtin.Unit using (⊤; tt)
 open import graph-me-utils.list using (_++_; _!!_)
 open import graph-me-utils.misc using (_$_; _×_)
 
@@ -17,6 +18,10 @@ open import Agda.Builtin.Reflection renaming (returnTC to pure)
 
 error : {A : Set} → String → TC A
 error s = typeError (strErr s ∷ [])
+
+assert : Bool → String → TC ⊤
+assert true  _   = pure tt
+assert false msg = error msg
 
 -- This allows for do-notation
 _>>=_ : ∀ {a b} {A : Set a} {B : Set b} → TC A → (A → TC B) → TC B
