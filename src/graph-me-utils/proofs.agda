@@ -12,4 +12,4 @@ cong₂ : {A B C : Set} {x y : A} {u v : B}
 cong₂ f refl refl = refl
 
 trans : ∀ {A : Set} {x y z : A} → x ≡ y → y ≡ z → x ≡ z
-trans refl refl  =  refl
+trans refl refl = refl

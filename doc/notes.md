@@ -14,7 +14,7 @@
 4. [x] 10-12-2026: Be able to generate graph of slow `fib`,
    which has two recursive calls in the RHS
    - Also show soundness and completeness
-5. [ ] 17-12-2026: Be able to generate graph of `insert`, with
+5. [x] 17-12-2026: Be able to generate graph of `insert`, with
    three constructors
    - Also show soundness and completeness
 6. [ ] 07-1-2026: Generalize to sets with arbitrary levels

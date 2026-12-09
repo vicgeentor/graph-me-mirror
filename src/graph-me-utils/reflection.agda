@@ -12,7 +12,6 @@ open import Agda.Builtin.Unit using (⊤; tt)
 open import graph-me-utils.list using (_++_; _!!_)
 open import graph-me-utils.misc using (_$_; _×_)
 
-
 -- Fully imported
 open import Agda.Builtin.Reflection renaming (returnTC to pure)
 
