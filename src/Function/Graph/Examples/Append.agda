@@ -13,7 +13,11 @@ _++_ : {A : Set} (xs ys : List A) → List A
 (x ∷ xs) ++ ys = x ∷ (xs ++ ys)
 
 unquoteDecl data Append constructor base step =
-  mkGraph Append (quote _++_) (base ∷ step ∷ []) 1 []
+  mkGraph record { graphName = Append
+                 ; funcName = quote _++_
+                 ; consNames = base ∷ step ∷ []
+                 ; nArgs = 1
+                 ; otherGraphs = []}
 
 _ : typeOf Append ≡ ({A : Set} → List A → List A → List A → Set)
 _ = refl

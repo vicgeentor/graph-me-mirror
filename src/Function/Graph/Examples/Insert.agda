@@ -17,7 +17,11 @@ if true  then t else e = t
 if false then t else e = e
 
 unquoteDecl data If constructor left right =
-  mkGraph If (quote if_then_else_) (left ∷ right ∷ []) 1 []
+  mkGraph record { graphName = If
+                 ; funcName = quote if_then_else_
+                 ; consNames = left ∷ right ∷ []
+                 ; nArgs = 1
+                 ; otherGraphs = []}
 
 _ : typeOf If ≡ ({A : Set} → Bool → A → A → A → Set)
 _ = refl
@@ -51,7 +55,11 @@ suc n ≤ᵇ zero      = false
 (suc n) ≤ᵇ (suc m) = n ≤ᵇ m
 
 unquoteDecl data Leq constructor base₀ baseₛ stop stepₗ =
-  mkGraph Leq (quote _≤ᵇ_) (base₀ ∷ baseₛ ∷ stop ∷ stepₗ ∷ []) 0 []
+  mkGraph record { graphName = Leq
+                 ; funcName = quote _≤ᵇ_
+                 ; consNames = base₀ ∷ baseₛ ∷ stop ∷ stepₗ ∷ []
+                 ; nArgs = 0
+                 ; otherGraphs = []}
 
 _ : typeOf Leq ≡ (Nat → Nat → Bool → Set)
 _ = refl
@@ -90,12 +98,12 @@ insert y [] = y ∷ []
 insert y (x ∷ xs) = if y ≤ᵇ x then y ∷ x ∷ xs else x ∷ insert y xs
 
 unquoteDecl data Insert constructor base step =
-  mkGraph
-    Insert
-    (quote insert)
-    (base ∷ step ∷ [])
-    0
-    ((quote if_then_else_ , quote If) ∷ (quote _≤ᵇ_ , quote Leq) ∷ [])
+  mkGraph record { graphName = Insert
+                 ; funcName = quote insert
+                 ; consNames = base ∷ step ∷ []
+                 ; nArgs = 0
+                 ; otherGraphs = (quote if_then_else_ , quote If) ∷
+                                 (quote _≤ᵇ_ , quote Leq) ∷ []}
 
 _ : typeOf Insert ≡ (Nat → List Nat → List Nat → Set)
 _ = refl

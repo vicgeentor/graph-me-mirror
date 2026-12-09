@@ -17,7 +17,11 @@ reverseAcc [] acc = acc
 reverseAcc (x ∷ xs) acc = reverseAcc xs (x ∷ acc)
 
 unquoteDecl data ReverseAcc constructor baseₐ stepₐ =
-  mkGraph ReverseAcc (quote reverseAcc) (baseₐ ∷ stepₐ ∷ []) 1 []
+  mkGraph record { graphName = ReverseAcc
+                 ; funcName = quote reverseAcc
+                 ; consNames = baseₐ ∷ stepₐ ∷ []
+                 ; nArgs = 1
+                 ; otherGraphs = []}
 
 _ : typeOf ReverseAcc ≡ ({A : Set} → List A → List A → List A → Set)
 _ = refl
@@ -49,12 +53,11 @@ slowReverse [] = []
 slowReverse (x ∷ xs) = slowReverse xs ++ (x ∷ [])
 
 unquoteDecl data SlowReverse constructor baseₛ stepₛ =
-  mkGraph
-    SlowReverse
-    (quote slowReverse)
-    (baseₛ ∷ stepₛ ∷ [])
-    1
-    ((quote _++_ , quote Append) ∷ [])
+  mkGraph record { graphName = SlowReverse
+                 ; funcName = quote slowReverse
+                 ; consNames = baseₛ ∷ stepₛ ∷ []
+                 ; nArgs = 1
+                 ; otherGraphs = (quote _++_ , quote Append) ∷ []}
 
 _ : typeOf SlowReverse ≡ ({A : Set} → List A → List A → Set)
 _ = refl

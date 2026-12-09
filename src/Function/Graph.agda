@@ -16,13 +16,25 @@ open import Agda.Builtin.Reflection renaming (returnTC to pure)
 open import Function.Graph.Constructors public
   using (Graphs)
 
-mkGraph : Name → Name → List Name → Nat → Graphs → TC ⊤
-mkGraph graphName funcName consNames nArgs graphs = do
+record Parts : Set where
+  field
+    graphName   : Name
+    funcName    : Name
+    consNames   : List Name
+    nArgs       : Nat
+    otherGraphs : Graphs
+
+mkGraph : Parts → TC ⊤
+mkGraph record { graphName = graphName
+               ; funcName = funcName
+               ; consNames = consNames
+               ; nArgs = nArgs
+               ; otherGraphs = otherGraphs} = do
   ty ← getType funcName
   d  ← getDefinition funcName
   let graphTy = mkGraphType ty
-      graphs' = (funcName , graphName) ∷ graphs
-  cons ← mkConstructors nArgs graphName graphs' consNames d
+      graphs = (funcName , graphName) ∷ otherGraphs
+  cons ← mkConstructors nArgs graphName graphs consNames d
   declareData graphName nArgs graphTy
   defineData graphName cons
   n ← nCallsInCons cons
@@ -30,10 +42,24 @@ mkGraph graphName funcName consNames nArgs graphs = do
 
 -- The number of arguments to the graph type can also be inferred,
 -- by using a heuristic (see `Function.Graph.Type.countArgumentsHeuristic`)
-mkGraph' : Name → Name → List Name → Graphs → TC ⊤
-mkGraph' graphName funcName consNames graphs = do
+record Parts' : Set where
+  field
+    graphName   : Name
+    funcName    : Name
+    consNames   : List Name
+    otherGraphs : Graphs
+
+mkGraph' : Parts' → TC ⊤
+mkGraph' record { graphName = graphName
+                ; funcName = funcName
+                ; consNames = consNames
+                ; otherGraphs = otherGraphs} = do
   ty ← getType funcName
-  mkGraph graphName funcName consNames (countArgumentsHeuristic ty) graphs
+  mkGraph record { graphName = graphName
+                 ; funcName = funcName
+                 ; consNames = consNames
+                 ; nArgs = countArgumentsHeuristic ty
+                 ; otherGraphs = otherGraphs}
 
 macro
   -- Useful macro for inspecting generated function graphs

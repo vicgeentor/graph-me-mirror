@@ -17,12 +17,11 @@ fib (suc zero) = 1
 fib (suc (suc n)) = fib (suc n) + fib n
 
 unquoteDecl data Fib constructor base₀ base₁ step =
-  mkGraph
-    Fib
-    (quote fib)
-    (base₀ ∷ base₁ ∷ step ∷ [])
-    0
-    ((quote _+_ , quote Plus) ∷ [])
+  mkGraph record { graphName = Fib
+                 ; funcName = quote fib
+                 ; consNames = base₀ ∷ base₁ ∷ step ∷ []
+                 ; nArgs = 0
+                 ; otherGraphs = (quote _+_ , quote Plus) ∷ []}
 
 _ : typeOf Fib ≡ (Nat → Nat → Set)
 _ = refl

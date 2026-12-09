@@ -8,7 +8,11 @@ open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import GraphMe.Utils.Proofs using (cong)
 
 unquoteDecl data Plus constructor base step =
-  mkGraph Plus (quote _+_) (base ∷ step ∷ []) 0 []
+  mkGraph record { graphName = Plus
+                 ; funcName = quote _+_
+                 ; consNames = base ∷ step ∷ []
+                 ; nArgs = 0
+                 ; otherGraphs = []}
 
 _ : typeOf Plus ≡ (Nat → Nat → Nat → Set)
 _ = refl
