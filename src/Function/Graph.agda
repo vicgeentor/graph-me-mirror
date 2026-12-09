@@ -1,29 +1,34 @@
 module Function.Graph where
 
-open import Function.Graph.Base
-open import Function.Graph.Utils.Reflection
-open import Function.Graph.Utils.Misc
+open import Function.Graph.Type using (mkGraphType; countArgumentsHeuristic)
+open import Function.Graph.Constructors using (Graphs; mkConstructors)
 
 open import Agda.Builtin.List using (List; []; _∷_)
-open import Agda.Builtin.Nat using (Nat; _+_)
-open import Agda.Builtin.Reflection
+open import Agda.Builtin.Nat using (Nat; suc; _+_)
+open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Unit using (⊤)
+open import graph-me-utils.misc using (_$_; case_of_)
+open import graph-me-utils.reflection using (_>>=_; _>>_)
 
-mkGraph : Name → Name → List Name → Nat → TC ⊤
-mkGraph graphName funcName consNames nArgs = do
+-- Fully imported
+open import Agda.Builtin.Reflection renaming (returnTC to pure)
+
+mkGraph : Name → Name → List Name → Nat → Graphs → TC ⊤
+mkGraph graphName funcName consNames nArgs graphs = do
   ty ← getType funcName
   d  ← getDefinition funcName
   let graphTy = mkGraphType ty
-  cons ← mkConstructors nArgs ty graphName funcName consNames d
+      graphs  = (funcName , graphName) ∷ graphs
+  cons ← mkConstructors nArgs graphName graphs consNames d
   declareData graphName nArgs graphTy
   defineData graphName cons
 
 -- The number of arguments to the graph type can also be inferred,
 -- by using a heuristic (see `Function.Graph.Base.countArgumentsHeuristic`)
-mkGraph' : Name → Name → List Name → TC ⊤
-mkGraph' graphName funcName consNames = do
+mkGraph' : Name → Name → List Name → Graphs → TC ⊤
+mkGraph' graphName funcName consNames graphs = do
   ty ← getType funcName
-  mkGraph graphName funcName consNames (countArgumentsHeuristic ty)
+  mkGraph graphName funcName consNames (countArgumentsHeuristic ty) graphs
 
 macro
   -- Useful macros for inspecting generated function graphs --
@@ -45,7 +50,6 @@ macro
       countCalls        : List Name       → TC Nat
       countCallsTerm    : Term            → TC Nat
       countCallsArgs    : List (Arg Term) → TC Nat
-      countCallsDef     : Definition      → TC Nat
       countCallsClause  : Clause          → TC Nat
       countCallsClauses : List Clause     → TC Nat
       countCallsSort    : Sort            → TC Nat
@@ -61,9 +65,10 @@ macro
       countCallsTerm (con c args) = countCallsArgs args
       countCallsTerm (def f args) = do
         d  ← getDefinition f
-        n  ← countCallsDef d
         n' ← countCallsArgs args
-        pure $ n + n'
+        case d of λ where
+          (function _) → pure $ suc n'
+          _            → pure n'
       countCallsTerm (lam v (abs s t)) = countCallsTerm t
       countCallsTerm (pat-lam cs args) = do
         n₁ ← countCallsClauses cs
@@ -83,9 +88,6 @@ macro
         n  ← countCallsTerm t
         n' ← countCallsArgs as
         pure $ n + n'
-
-      countCallsDef (function _) = pure 1
-      countCallsDef _            = pure 0
 
       countCallsClause (clause tel ps t) = countCallsTerm t
       countCallsClause (absurd-clause tel ps) = pure 0

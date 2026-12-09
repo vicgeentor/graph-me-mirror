@@ -1,24 +1,19 @@
-module Function.Graph.Utils.Reflection where
+module graph-me-utils.reflection where
 
 -- Reflection helper functions
 
-open import Function.Graph.Utils.List
-open import Function.Graph.Utils.Misc
-
-open import Agda.Builtin.Bool using (Bool)
+open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
-open import Agda.Builtin.Reflection
-open import Agda.Builtin.Sigma using (Σ; _,_)
+open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.String using (String; primStringAppend)
+open import graph-me-utils.list using (_++_; _!!_)
+open import graph-me-utils.misc using (_$_; _×_)
 
--- re-export ⊤
-open import Agda.Builtin.Unit public
-  using (⊤)
 
-pure : ∀ {a} {A : Set a} → A → TC A
-pure = returnTC
+-- Fully imported
+open import Agda.Builtin.Reflection renaming (returnTC to pure)
 
 error : {A : Set} → String → TC A
 error s = typeError (strErr s ∷ [])
@@ -85,11 +80,11 @@ weakenPat  by (absurd x) = absurd (x + by)
 weakenPats by [] = []
 weakenPats by (arg i p ∷ ps) = arg i (weakenPat by p) ∷ weakenPats by ps
 
--- Removes the first n π binders, or fails if there are less than n binders
+-- Removes the first n binders in a Π type, or fails if there are less than n binders
 peel : Nat → Type → TC Type
 peel (suc n) (pi _ (abs _ t)) = peel n t
 peel zero    rest             = pure rest
-peel (suc n) _ = error "peel: there are less than n π binders"
+peel (suc n) _ = error "peel: there are less than n binders in the Π type"
 
 -- Substitution: replaces variables in a term, where the index i in the given
 -- list replaces variable i in the term
@@ -129,7 +124,7 @@ subst _ (lam v t) =
 subst _ (pat-lam cs args) =
   error "subst: pattern lambdas in the RHS are not supported"
 subst _ (pi a b) =
-  error "subst: π-abstractions in the RHS are not supported"
+  error "subst: Π types in the RHS are not supported"
 subst _ (meta x x₁) =
   error "subst: meta variables in the RHS are not supported"
 
@@ -156,3 +151,12 @@ unArgs (arg i x ∷ args) = x ∷ unArgs args
 
 _==ₙ_ : Name → Name → Bool
 n₁ ==ₙ n₂ = primQNameEquality n₁ n₂
+
+Mapₙ : Set → Set
+Mapₙ V = List (Name × V)
+
+lookupₙ : {V : Set} → Name → Mapₙ V → Maybe V
+lookupₙ k [] = nothing
+lookupₙ k ((n , v) ∷ m) with k ==ₙ n
+... | true = just v
+... | false = lookupₙ k m
