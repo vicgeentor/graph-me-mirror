@@ -26,16 +26,16 @@ completeness proof generation, etc.
 
 ## TODO
 
+- [x] Once we support calls to other functions, error out when
+  we find more than 0 calls in the graph type
+- [x] Assert that each monus (`_-_`) doesn't wrongly truncate at
+  0
 - [ ] Make error reporting prettier by for instance showing
   wrong terms
 - [ ] Write a function that checks whether the first n clause
   arguments are variables and that they correspond to the first
   n telescope entries. Or do some research into how dot patterns
   and such are represented (if present at all) in telescopes
-- [ ] Once we support calls to other functions, error out when
-  we find more than 0 calls in the graph type
-- [ ] Assert that each monus (`_-_`) doesn't wrongly truncate at
-  0
 - [ ] Support `with` clauses
 - [ ] Support `where` clauses
 - [ ] Rewrite (some) traversals with a general traversal

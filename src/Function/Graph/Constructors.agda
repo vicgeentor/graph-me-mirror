@@ -2,17 +2,13 @@ module Function.Graph.Constructors where
 
 -- Generating the constructors of the function graph
 
--- TODO after finishing next feature:
--- - reorder stuff
--- - reread all comments (change recursive calls to function calls, etc.)
-
 open import Agda.Builtin.Bool using (true; false)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (just; nothing)
-open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _*_)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _*_; _<_)
 open import Agda.Builtin.Sigma using (_,_)
 open import graph-me-utils.list using (_++_; length; reverse)
-open import graph-me-utils.misc using (_$_; _×_; _∘_; case_of_)
+open import graph-me-utils.misc using (_$_; _×_; _∘_; case_of_; _==ℕ_)
 open import graph-me-utils.string using (_++ₛ_; showNat; toSubscript)
 
 -- Fully imported
@@ -104,7 +100,7 @@ replaceCalls base n (def f args) = do
   args' , n' ← replaceCallsArgs base n args
   case d of λ where
     (function _) → do
-      --
+      assert (n' < base) "replaceCalls: call number exceeds the base offset"
       pure $ var (base - n' - 1) [] , suc n'
     _ → do
       pure $ def f args' , n'
@@ -171,13 +167,16 @@ mkPremises graphs calls = go 0 calls
     go n ((fName , args , nNested) ∷ cs) with lookupₙ fName graphs
     ... | nothing    = error "mkPremises: graph of function not found"
     ... | just gName = do
+      assert (n < nCalls) "mkPremises: premise number out of range"
       -- To reach the arguments to the call, the indices in the arguments to
       -- the call need to jump over the new binders, as well as any premises
       -- that are already processed.
       let weakened = weakenArgs (nCalls + n) args
       -- After that, we replace all the nested calls with variables pointing
       -- to the new binders.
-      args' , _ ← replaceCallsArgs (nCalls + n) (n - nNested) weakened
+      assert (nNested < suc n) "mkPremises: more nested calls than earlier calls"
+      args' , counter ← replaceCallsArgs (nCalls + n) (n - nNested) weakened
+      assert (counter ==ℕ n) "mkPremises: call numbering out of sync"
       -- The final argument to the premise is always at index `nCalls - 1`.
       let finalArgs = args' ++ (vArg visible (var (nCalls - 1) []) ∷ [])
       rest ← go (suc n) cs
