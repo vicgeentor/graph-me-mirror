@@ -5,8 +5,8 @@ module Function.Graph.Type where
 open import Agda.Builtin.Nat using (Nat; suc)
 open import Agda.Builtin.Reflection
   using (Type; pi; abs; agda-sort; visible; lit; arg)
-open import graph-me-utils.misc using (_$_)
-open import graph-me-utils.reflection using (vArg)
+open import GraphMe.Utils.Misc using (_$_)
+open import GraphMe.Utils.Reflection using (vArg)
 
 -- Approach:
 -- * We simply add `→ Set` to the type of the function
@@ -17,7 +17,7 @@ open import graph-me-utils.reflection using (vArg)
 
 mkGraphType : Type → Type
 mkGraphType (pi a (abs s t)) = pi a (abs s (mkGraphType t))
-mkGraphType rest = pi (vArg visible rest) (abs "_" (agda-sort (lit 0)))
+mkGraphType rest = pi (vArg rest) (abs "_" (agda-sort (lit 0)))
 
 -- Instead of providing the number of arguments to `mkGraph`,
 -- a user can also generate the number of arguments of the graph type.

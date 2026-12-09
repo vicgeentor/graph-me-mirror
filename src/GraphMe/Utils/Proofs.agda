@@ -1,4 +1,4 @@
-module graph-me-utils.proofs where
+module GraphMe.Utils.Proofs where
 
 -- Proof helper functions
 

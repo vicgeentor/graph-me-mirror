@@ -1,15 +1,14 @@
-module graph-me-utils.string where
+module GraphMe.Utils.String where
 
 -- String helper functions
 
 open import Agda.Builtin.Char using (Char)
 open import Agda.Builtin.Int using (pos; primShowInteger)
-open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Nat using (Nat)
 open import Agda.Builtin.String
   using (String; primStringAppend; primStringToList; primStringFromList)
-open import graph-me-utils.list using (map)
-open import graph-me-utils.misc using (_∘_)
+open import GraphMe.Utils.List using (map)
+open import GraphMe.Utils.Misc using (_∘_)
 
 _++ₛ_ : String → String → String
 s₁ ++ₛ s₂ = primStringAppend s₁ s₂
@@ -46,7 +45,6 @@ toSubscript = primStringFromList ∘ map charToSubscript ∘ primStringToList
     charToSubscript 's' = 'ₛ'
     charToSubscript 't' = 'ₜ'
     charToSubscript 'u' = 'ᵤ'
-    charToSubscript 'v' = '̬'
     charToSubscript 'x' = 'ₓ'
     charToSubscript '+' = '₊'
     charToSubscript '-' = '₋'

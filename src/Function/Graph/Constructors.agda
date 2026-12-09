@@ -2,22 +2,22 @@ module Function.Graph.Constructors where
 
 -- Generating the constructors of the function graph
 
-open import Agda.Builtin.Bool using (true; false)
+open import Agda.Builtin.Bool using (false; true)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (just; nothing)
-open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _*_; _<_)
+open import Agda.Builtin.Nat using (Nat; zero; suc; _+_; _-_; _*_; _<_; _==_)
 open import Agda.Builtin.Sigma using (_,_)
-open import graph-me-utils.list using (_++_; length; reverse)
-open import graph-me-utils.misc using (_$_; _×_; _∘_; case_of_; _==ℕ_)
-open import graph-me-utils.string using (_++ₛ_; showNat; toSubscript)
+open import GraphMe.Utils.List using (_++_; length; reverse)
+open import GraphMe.Utils.Misc using (_$_; _×_; _∘_; case_of_)
+open import GraphMe.Utils.String using (_++ₛ_; showNat; toSubscript)
 
 -- Fully imported
 open import Agda.Builtin.Reflection renaming (returnTC to pure)
-open import graph-me-utils.reflection
+open import GraphMe.Utils.Reflection
 
 -- Approach:
 -- * We make a constructor for each clause of the function.
--- * Everything in the clauses telescope becomes hidden arguments, except
+-- * Everything in the clauses' telescope becomes hidden arguments, except
 --   for the graph arguments (the first n values in the telescope).
 -- * For each function call in the RHS, we do multiple things:
 --   - Add another hidden binder, and
@@ -40,10 +40,13 @@ Graphs : Set
 Graphs = Mapₙ Name
 
 -- We collect each function call in the RHS of a clause as a tuple of the name
--- of the function the arguments of the call, and the number of nested calls
+-- of the function, the arguments of the call, and the number of nested calls
 -- it contains.
-Call : Set
-Call = Name × List (Arg Term) × Nat
+record Call : Set where
+  field
+    call    : Name
+    args    : List (Arg Term)
+    nNested : Nat
 
 -- This returns each function call in the RHS of a clause. Calls are collected
 -- in evaluation order, so nested calls first and from left to right.
@@ -56,13 +59,14 @@ collectCalls rhs = go rhs
     go (var _ args) = goArgs args
     go (con _ args) = goArgs args
     go (def f args) = do
-      d ← getDefinition f
-      case d of λ where
-        (function _) → do
+      call? ← isCall f
+      case call? of λ where
+        false → goArgs args
+        true  → do
           nested ← goArgs args
-          pure $ nested ++ ((f , args , length nested) ∷ [])
-        _ → goArgs args
-    go (agda-sort s) = pure []
+          pure $ nested ++
+            (record { call = f; args = args; nNested = length nested} ∷ [])
+    go (agda-sort _) = pure []
     go (lit _)       = pure []
     go unknown       = pure []
     go (lam _ _) =
@@ -86,8 +90,8 @@ collectCalls rhs = go rhs
 -- on the variable indices, as well as a starting number, that represents the
 -- function call that we're currently processing. The former stays constant,
 -- while the latter gets increased when we encounter a call.
-replaceCalls     : Nat → Nat → Term            → TC (Term × Nat)
-replaceCallsArgs : Nat → Nat → List (Arg Term) → TC (List (Arg Term) × Nat)
+replaceCalls     : (base n : Nat) → Term            → TC (Term × Nat)
+replaceCallsArgs : (base n : Nat) → List (Arg Term) → TC (List (Arg Term) × Nat)
 
 replaceCalls base n (var i args) = do
   args' , n' ← replaceCallsArgs base n args
@@ -96,25 +100,24 @@ replaceCalls base n (con c args) = do
   args' , n' ← replaceCallsArgs base n args
   pure $ con c args' , n'
 replaceCalls base n (def f args) = do
-  d ← getDefinition f
   args' , n' ← replaceCallsArgs base n args
-  case d of λ where
-    (function _) → do
+  call? ← isCall f
+  case call? of λ where
+    false → pure $ def f args' , n'
+    true → do
       assert (n' < base) "replaceCalls: call number exceeds the base offset"
       pure $ var (base - n' - 1) [] , suc n'
-    _ → do
-      pure $ def f args' , n'
 replaceCalls _ n (lit l) = pure $ lit l , n
 replaceCalls _ n unknown = pure $ unknown , n
-replaceCalls _ _ (lam v t) =
+replaceCalls _ _ (lam _ _) =
   error "replaceCalls: lambdas in the RHS are not supported"
-replaceCalls _ _ (pat-lam cs args) =
+replaceCalls _ _ (pat-lam _ _) =
   error "replaceCalls: pattern lambdas in the RHS are not supported"
-replaceCalls _ _ (pi a b) =
+replaceCalls _ _ (pi _ _) =
   error "replaceCalls: Π types in the RHS are not supported"
-replaceCalls _ _ (meta x x₁) =
+replaceCalls _ _ (meta _ _) =
   error "replaceCalls: meta variables in the RHS are not supported"
-replaceCalls _ _ (agda-sort s) =
+replaceCalls _ _ (agda-sort _) =
   error "replaceCalls: Agda sorts in the RHS are not supported"
 
 replaceCallsArgs base n [] = pure $ [] , n
@@ -123,20 +126,26 @@ replaceCallsArgs base n (arg i t ∷ as) = do
   as' , n'' ← replaceCallsArgs base n' as
   pure $ arg i t' ∷ as' , n''
 
+-- Returns the arguments of the call, shifted by `base`, and with each nested
+-- call replaced as in `replaceCallsArgs`.
+callArgs : (base n : Nat) → Call → TC (List (Arg Term))
+callArgs base n (record {call = _; args = args; nNested = nNested}) = do
+  assert (nNested < suc n) "callArgs: more nested calls than earlier calls"
+  args' , counter ← replaceCallsArgs base (n - nNested) (weakenArgs base args)
+  assert (counter == n) "callArgs: call numbering out of sync"
+  pure args'
+
 -- Defining the hidden arguments
 
 -- For each function call, this returns a type for the hidden binder
 -- representing the result of that call.
--- TODO: if the type of a binder depends on the result of another function call
--- in the rhs, then then it should point to the other hidden binder representing
--- that call. We could maybe utilize `replaceCalls` here.
 mkBinders : List Call → TC (List Type)
 mkBinders calls = go 0 calls
   where
     -- `go` keeps track of how many binders we already added.
     go : Nat → List Call → TC (List Type)
     go _ [] = pure []
-    go n ((fName , args , nNested) ∷ calls) = do
+    go n (call@(record {call = fName; args = args; nNested = _}) ∷ calls) = do
       ty ← getType fName
       -- In `resType`, only the function output remains, albeit with wrong variable
       -- indices, if it has any. We assume that the function is called with all
@@ -145,13 +154,14 @@ mkBinders calls = go 0 calls
       -- We replace the variables in `resType`, by utilizing the arguments of
       -- the call, for which we are defining a hidden binder. These arguments
       -- also contain the implicit arguments, which include variables that might
-      -- be mentioned in the return type. By substituting these arguments,
-      -- we replace any variables in `resType` with the correct term/variable.
-      binder ← subst (reverse (unArgs args)) resType
+      -- be mentioned in the return type. By instantiating these arguments in
+      -- `resType`, we replace any variables with the correct term/variable.
+      -- Before we do that, we first weaken with n to jump over the number
+      -- of binders we've processed (n) and replace nested calls.
+      args'  ← callArgs n n call
+      binder ← instantiate (reverse (unArgs args')) resType
       rest   ← go (suc n) calls
-      -- Finally, we need all indices in `binder` to jump over the number of binders
-      -- we've processed, which is `n`.
-      pure $ weakenTerm n binder ∷ rest
+      pure $ binder ∷ rest
 
 -- Defining the premises --
 
@@ -164,34 +174,27 @@ mkPremises graphs calls = go 0 calls
     -- `go` keeps track of which premise we are at, starting from 0.
     go : Nat → List Call → TC (List Type)
     go _ [] = pure []
-    go n ((fName , args , nNested) ∷ cs) with lookupₙ fName graphs
+    go n (call@(record {call = fName; args = args; nNested = _}) ∷ cs) with lookupₙ fName graphs
     ... | nothing    = error "mkPremises: graph of function not found"
     ... | just gName = do
-      assert (n < nCalls) "mkPremises: premise number out of range"
       -- To reach the arguments to the call, the indices in the arguments to
       -- the call need to jump over the new binders, as well as any premises
-      -- that are already processed.
-      let weakened = weakenArgs (nCalls + n) args
-      -- After that, we replace all the nested calls with variables pointing
-      -- to the new binders.
-      assert (nNested < suc n) "mkPremises: more nested calls than earlier calls"
-      args' , counter ← replaceCallsArgs (nCalls + n) (n - nNested) weakened
-      assert (counter ==ℕ n) "mkPremises: call numbering out of sync"
+      -- that are already processed. The nested calls also need to be replaced
+      -- with variables pointing to the new binders. This all happens in `callArgs`.
+      args' ← callArgs (nCalls + n) n call
       -- The final argument to the premise is always at index `nCalls - 1`.
-      let finalArgs = args' ++ (vArg visible (var (nCalls - 1) []) ∷ [])
+      let finalArgs = args' ++ (vArg (var (nCalls - 1) []) ∷ [])
       rest ← go (suc n) cs
-      pure (def gName finalArgs ∷ rest)
+      pure $ def gName finalArgs ∷ rest
 
 -- Defining the arguments to the final index of the constructor
 
 -- The resulting term arguments represent all arguments to the final index
--- of a constructor, except for the final argument. The first argument
--- is the number of recursive calls, required for weakening any De Bruijn
--- indices.
-patterns→args : List Call → List (Arg Pattern) → TC (List (Arg Term))
-patterns→args calls args = goArgs args
+-- of a constructor, except for the final argument. The first argument is the
+-- number of function calls, required for weakening any De Bruijn indices.
+patterns→args : Nat → List (Arg Pattern) → TC (List (Arg Term))
+patterns→args nCalls args = goArgs args
   where
-    nCalls = length calls
     goArgs : List (Arg Pattern) → TC (List (Arg Term))
     goPat : Pattern → TC Term
 
@@ -201,22 +204,22 @@ patterns→args calls args = goArgs args
       as' ← goArgs as
       pure $ arg i p' ∷ as'
 
-    goPat (con c as) = goArgs as >>= λ as' → pure $ con c as'
+    goPat (con c as) = do
+      as' ← goArgs as
+      pure $ con c as'
     goPat (dot t)    = pure $ weakenTerm (2 * nCalls) t
     goPat (var i)    = pure $ var (i + 2 * nCalls) []
     goPat (lit l)    = pure $ lit l
-    goPat (proj _)   = error "pattern→args: `proj` is not supported"
-    goPat (absurd _) = error "pattern→args: `absurd` is not supported"
+    goPat (proj _)   = error "patterns→args: `proj` is not supported"
+    goPat (absurd _) = error "patterns→args: `absurd` is not supported"
 
 -- Returns only the final argument of the final constructor. It replaces
 -- function calls with variables of the hidden binders that represent those
 -- calls.
-mkFinalArg : List Call → Term → TC (Arg Term)
-mkFinalArg calls rhs = do
+mkFinalArg : Nat → Term → TC (Arg Term)
+mkFinalArg nCalls rhs = do
   result , _ ← replaceCalls (2 * nCalls) 0 (weakenTerm (2 * nCalls) rhs)
-  pure $ vArg visible result
-  where
-    nCalls = length calls
+  pure $ vArg result
 
 -- Building the constructor
 
@@ -233,36 +236,38 @@ Constructor = Name × Quantity × Type
 -- argument) by assuming that the first n items in the telescope correspond
 -- to the n parameters of the graph type.
 tel→Π : Nat → Telescope → Type → TC Type
+tel→Π (suc n) (_ ∷ tel) rest = tel→Π n tel rest
+tel→Π (suc _) [] rest =
+  error "tel→Π: number of graph arguments is greater than the length of the telescope"
 tel→Π zero ((s , arg (arg-info _ m) t) ∷ tel) rest = do
   t' ← tel→Π zero tel rest
   pure $ pi (arg (arg-info hidden m) t) (abs s t')
 tel→Π zero    [] rest = pure rest
-tel→Π (suc n) (_ ∷ tel) rest = tel→Π n tel rest
-tel→Π (suc _) [] rest = error "tel→Π: number of graph arguments is greater than the length of the telecsope"
 
 -- This converts the list of new binders representing the result of function
 -- calls to abstractions in a Π type.
 binders→Π : List Type → Type → TC Type
-binders→Π bs rest = go bs 0 rest
+binders→Π binders rest = go binders 0 rest
   where
     go : List Type → Nat → Type → TC Type
-    go (b ∷ bs) n rest = do
-      bs' ← go bs (suc n) rest
-      pure $ pi (vArg hidden b) (abs ("res" ++ₛ (toSubscript ∘ showNat) n) bs')
-    go [] _ rest = pure rest
+    go (b ∷ bs) n r = do
+      bs' ← go bs (suc n) r
+      pure $ pi (hArg b) (abs ("res" ++ₛ (toSubscript ∘ showNat) n) bs')
+    go [] _ r = pure r
 
 -- This turns each premise into an abstraction in a Π type.
 premises→Π : List Type → Type → TC Type
 premises→Π (p ∷ ps) rest = do
   ps' ← premises→Π ps rest
-  pure $ pi (vArg visible p) (abs "_" ps')
+  pure $ pi (vArg p) (abs "_" ps')
 premises→Π [] rest = pure rest
 
 mkConstructor : Nat → Name → Graphs → Name → Clause → TC Constructor
 mkConstructor nArgs gName graphs cName (clause tel ps rhs) = do
   calls        ← collectCalls rhs
-  args         ← patterns→args calls ps
-  finalArg     ← mkFinalArg calls rhs
+  let nCalls   = length calls
+  args         ← patterns→args nCalls ps
+  finalArg     ← mkFinalArg nCalls rhs
   binders      ← mkBinders calls
   premises     ← mkPremises graphs calls
   withPremises ← premises→Π premises (def gName (args ++ (finalArg ∷ [])))
@@ -273,8 +278,8 @@ mkConstructor _ _ _ _ (absurd-clause _ _) =
   error "mkConstructor: absurd clauses are not supported"
 
 mkConstructors : Nat → Name → Graphs → List Name → Definition → TC (List Constructor)
-mkConstructors nArgs gName graphs cNames (function clauses) =
-  go cNames clauses
+mkConstructors nArgs gName graphs consNames (function clauses) =
+  go consNames clauses
   where
     go : List Name → List Clause → TC (List Constructor)
     go [] [] = pure []
@@ -287,9 +292,9 @@ mkConstructors nArgs gName graphs cNames (function clauses) =
 mkConstructors _ _ _ _ _ =
   error "mkConstructors: input is not a function"
 
--- This function counts the number of function calls in the RHS of
+-- This function counts the number of function calls in constructor types
 nCallsInCons : List Constructor → TC Nat
-nCallsInCons calls = go calls
+nCallsInCons cons = go cons
   where
     go        : List Constructor → TC Nat
     goTerm    : Term             → TC Nat
@@ -304,36 +309,36 @@ nCallsInCons calls = go calls
       n' ← go cs
       pure $ n + n'
 
-    goTerm (var i args) = goArgs args
-    goTerm (con c args) = goArgs args
+    goTerm (var _ args) = goArgs args
+    goTerm (con _ args) = goArgs args
     goTerm (def f args) = do
-      d  ← getDefinition f
       n' ← goArgs args
-      case d of λ where
-        (function _) → pure $ suc n'
-        _            → pure n'
-    goTerm (lam v (abs s t)) = goTerm t
+      call? ← isCall f
+      case call? of λ where
+        true  → pure $ suc n'
+        false → pure n'
+    goTerm (lam _ (abs s t)) = goTerm t
     goTerm (pat-lam cs args) = do
       n₁ ← goClauses cs
       n₂ ← goArgs args
       pure $ n₁ + n₂
-    goTerm (pi (arg i t₁) (abs s t₂)) = do
+    goTerm (pi (arg _ t₁) (abs _ t₂)) = do
       n₁ ← goTerm t₁
       n₂ ← goTerm t₂
       pure $ n₁ + n₂
     goTerm (agda-sort s) = goSort s
-    goTerm (lit l) = pure 0
-    goTerm (meta x args) = goArgs args
+    goTerm (lit _) = pure 0
+    goTerm (meta _ args) = goArgs args
     goTerm unknown = pure 0
 
     goArgs [] = pure 0
-    goArgs (arg i t ∷ as) = do
+    goArgs (arg _ t ∷ as) = do
       n  ← goTerm t
       n' ← goArgs as
       pure $ n + n'
 
-    goClause (clause tel ps t) = goTerm t
-    goClause (absurd-clause tel ps) = pure 0
+    goClause (clause _ _ t) = goTerm t
+    goClause (absurd-clause _ _) = pure 0
     goClauses [] = pure 0
     goClauses (c ∷ cs) = do
       n₁ ← goClause c
@@ -341,8 +346,8 @@ nCallsInCons calls = go calls
       pure $ n₁ + n₂
 
     goSort (set t) = goTerm t
-    goSort (lit n) = pure 0
+    goSort (lit _) = pure 0
     goSort (prop t) = goTerm t
-    goSort (propLit n) = pure 0
-    goSort (inf n) = pure 0
+    goSort (propLit _) = pure 0
+    goSort (inf _) = pure 0
     goSort unknown = pure 0

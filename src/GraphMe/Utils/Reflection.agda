@@ -1,4 +1,4 @@
-module graph-me-utils.reflection where
+module GraphMe.Utils.Reflection where
 
 -- Reflection helper functions
 
@@ -7,15 +7,15 @@ open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Maybe using (Maybe; nothing; just)
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.Sigma using (_,_)
-open import Agda.Builtin.String using (String; primStringAppend)
+open import Agda.Builtin.String using (String)
 open import Agda.Builtin.Unit using (⊤; tt)
-open import graph-me-utils.list using (_++_; _!!_)
-open import graph-me-utils.misc using (_$_; _×_)
+open import GraphMe.Utils.List using (_++_; _!!_)
+open import GraphMe.Utils.Misc using (_$_; _×_; case_of_)
 
 -- Fully imported
 open import Agda.Builtin.Reflection renaming (returnTC to pure)
 
-error : {A : Set} → String → TC A
+error : ∀ {a} {A : Set a} → String → TC A
 error s = typeError (strErr s ∷ [])
 
 assert : Bool → String → TC ⊤
@@ -29,8 +29,11 @@ _>>_ : ∀ {a b} {A : Set a} {B : Set b} → TC A → TC B → TC B
 _>>_ = λ p q → p >>= (λ _ → q)
 
 -- Default argument generator
-vArg : {A : Set} → Visibility → A → Arg A
-vArg v = arg (arg-info v (modality relevant quantity-ω))
+vArg : {A : Set} → A → Arg A
+vArg = arg (arg-info visible (modality relevant quantity-ω))
+
+hArg : {A : Set} → A → Arg A
+hArg = arg (arg-info hidden (modality relevant quantity-ω))
 
 -- Weakening De Bruijn indices
 weakenTerm     : (by : Nat) → Term               → Term
@@ -40,8 +43,6 @@ weakenClauses  : (by : Nat) → List Clause        → List Clause
 weakenClause   : (by : Nat) → Clause             → Clause
 weakenSort     : (by : Nat) → Sort               → Sort
 weakenTel      : (by : Nat) → Telescope          → Telescope
-weakenPat      : (by : Nat) → Pattern            → Pattern
-weakenPats     : (by : Nat) → List (Arg Pattern) → List (Arg Pattern)
 
 weakenTerm by (var i args) = var (i + by) (weakenArgs by args)
 weakenTerm by (con c args) = con c (weakenArgs by args)
@@ -57,7 +58,7 @@ weakenTerm by (meta x as) = meta x (weakenArgs by as)
 weakenTerm by unknown = unknown
 
 weakenArg  by (arg i t) = arg i (weakenTerm by t)
-weakenArgs by [] =  []
+weakenArgs by [] = []
 weakenArgs by (a ∷ as) = weakenArg by a ∷ weakenArgs by as
 
 weakenClause  by (clause tel ps t) = clause (weakenTel by tel) ps (weakenTerm by t)
@@ -75,26 +76,11 @@ weakenSort by unknown = unknown
 weakenTel by [] = []
 weakenTel by ((x , ty) ∷ tel) = (x , weakenArg by ty) ∷ weakenTel by tel
 
-weakenPat  by (con c ps) = con c (weakenPats by ps)
-weakenPat  by (dot t) = dot (weakenTerm by t)
-weakenPat  by (var i) = var (i + by)
-weakenPat  by (lit l) = lit l
-weakenPat  by (proj f) = proj f
-weakenPat  by (absurd x) = absurd (x + by)
-weakenPats by [] = []
-weakenPats by (arg i p ∷ ps) = arg i (weakenPat by p) ∷ weakenPats by ps
-
 -- Removes the first n binders in a Π type, or fails if there are less than n binders
 peel : Nat → Type → TC Type
 peel (suc n) (pi _ (abs _ t)) = peel n t
 peel zero    rest             = pure rest
 peel (suc n) _ = error "peel: there are less than n binders in the Π type"
-
--- Substitution: replaces variables in a term, where the index i in the given
--- list replaces variable i in the term
-subst     : List Term → Term → TC Term
-substArgs : List Term → List (Arg Term) → TC (List (Arg Term))
-substSort : List Term → Sort → TC Sort
 
 -- Applies a term to extra arguments. Only terms that can take
 -- more arguments are supported
@@ -105,49 +91,55 @@ applyTerm (con c as)    bs = pure $ con c (as ++ bs)
 applyTerm (def f as)    bs = pure $ def f (as ++ bs)
 applyTerm (meta x as)   bs = pure $ meta x (as ++ bs)
 applyTerm _             _  =
-  typeError (strErr "applyTerm: cannot apply this replacement to arguments" ∷ [])
+  error "applyTerm: cannot apply this replacement to arguments"
 
-subst xs (var i args) with xs !! i
-... | nothing = error "subst: variable i has no given replacement"
+-- Instantiation: replaces variables in a term, where the index i in the given
+-- list replaces variable i in the term
+instantiate     : List Term → Term → TC Term
+instantiateArgs : List Term → List (Arg Term) → TC (List (Arg Term))
+instantiateSort : List Term → Sort → TC Sort
+
+instantiate xs (var i args) with xs !! i
+... | nothing = error "instantiate: variable i has no given replacement"
 ... | just t  = do
-  args' ← substArgs xs args
+  args' ← instantiateArgs xs args
   applyTerm t args'
-subst xs (con c args) = do
-  args' ← substArgs xs args
-  pure (con c args')
-subst xs (def f args) = do
-  args' ← substArgs xs args
-  pure (def f args')
-subst xs (agda-sort s) = do
-  s' ← substSort xs s
-  pure (agda-sort s')
-subst xs (lit l) = pure (lit l)
-subst xs unknown = pure unknown
-subst _ (lam v t) =
-  error "subst: lambdas in the RHS are not supported"
-subst _ (pat-lam cs args) =
-  error "subst: pattern lambdas in the RHS are not supported"
-subst _ (pi a b) =
-  error "subst: Π types in the RHS are not supported"
-subst _ (meta x x₁) =
-  error "subst: meta variables in the RHS are not supported"
+instantiate xs (con c args) = do
+  args' ← instantiateArgs xs args
+  pure $ con c args'
+instantiate xs (def f args) = do
+  args' ← instantiateArgs xs args
+  pure $ def f args'
+instantiate xs (agda-sort s) = do
+  s' ← instantiateSort xs s
+  pure $ agda-sort s'
+instantiate xs (lit l) = pure $ lit l
+instantiate xs unknown = pure unknown
+instantiate _ (lam v t) =
+  error "instantiate: lambdas are not supported"
+instantiate _ (pat-lam cs args) =
+  error "instantiate: pattern lambdas are not supported"
+instantiate _ (pi a b) =
+  error "instantiate: Π types are not supported"
+instantiate _ (meta x x₁) =
+  error "instantiate: meta variables are not supported"
 
-substArgs xs [] = pure []
-substArgs xs (arg i t ∷ args) = do
-  t' ← subst xs t
-  args' ← substArgs xs args
-  pure (arg i t' ∷ args')
+instantiateArgs xs [] = pure []
+instantiateArgs xs (arg i t ∷ args) = do
+  t' ← instantiate xs t
+  args' ← instantiateArgs xs args
+  pure $ arg i t' ∷ args'
 
-substSort xs (set t) = do
-  t' ← subst xs t
-  pure (set t')
-substSort xs (lit n)  = pure (lit n)
-substSort xs (prop t) = do
-  t' ← subst xs t
-  pure (prop t')
-substSort xs (propLit n) = pure (propLit n)
-substSort xs (inf n)     = pure (inf n)
-substSort xs unknown     = pure unknown
+instantiateSort xs (set t) = do
+  t' ← instantiate xs t
+  pure $ set t'
+instantiateSort xs (lit n)  = pure $ lit n
+instantiateSort xs (prop t) = do
+  t' ← instantiate xs t
+  pure $ prop t'
+instantiateSort xs (propLit n) = pure $ propLit n
+instantiateSort xs (inf n)     = pure $ inf n
+instantiateSort xs unknown     = pure unknown
 
 unArgs : {A : Set} → List (Arg A) → List A
 unArgs [] = []
@@ -164,3 +156,10 @@ lookupₙ k [] = nothing
 lookupₙ k ((n , v) ∷ m) with k ==ₙ n
 ... | true = just v
 ... | false = lookupₙ k m
+
+isCall : Name → TC Bool
+isCall n = do
+  d ← getDefinition n
+  case d of λ where
+    (function _) → pure true
+    _            → pure false

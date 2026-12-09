@@ -9,7 +9,7 @@ open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Nat using (Nat; zero; suc; _+_)
 open import Agda.Builtin.Sigma using (_,_)
-open import graph-me-utils.proofs using (cong₂; trans)
+open import GraphMe.Utils.Proofs using (cong₂; trans)
 
 fib : Nat → Nat
 fib zero = 0

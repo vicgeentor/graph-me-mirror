@@ -6,7 +6,7 @@ open import Function.Graph using (mkGraph; typeOf)
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Nat using (Nat)
-open import graph-me-utils.proofs using (cong)
+open import GraphMe.Utils.Proofs using (cong)
 
 _++_ : {A : Set} (xs ys : List A) → List A
 []       ++ ys = ys

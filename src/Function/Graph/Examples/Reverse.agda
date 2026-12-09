@@ -8,7 +8,7 @@ open import Function.Graph.Examples.Append
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
 open import Agda.Builtin.Sigma using (_,_)
-open import graph-me-utils.proofs using (cong; trans)
+open import GraphMe.Utils.Proofs using (cong; trans)
 
 -- Fast reverse with an accumulator --
 

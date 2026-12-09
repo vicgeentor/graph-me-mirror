@@ -1,4 +1,4 @@
-module graph-me-utils.misc where
+module GraphMe.Utils.Misc where
 
 -- Miscellaneous helpers
 
@@ -22,9 +22,3 @@ f ∘ g = λ x → f (g x)
 infix 0 case_of_
 case_of_ : ∀ {a b} {A : Set a} {B : Set b} → A → (A → B) → B
 case x of f = f x
-
-
-_==ℕ_ : Nat → Nat → Bool
-zero ==ℕ zero = true
-(suc n) ==ℕ (suc m) = n ==ℕ m
-_ ==ℕ _ = false

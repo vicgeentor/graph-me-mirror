@@ -1,4 +1,4 @@
-module graph-me-utils.list where
+module GraphMe.Utils.List where
 
 -- List helper functions
 

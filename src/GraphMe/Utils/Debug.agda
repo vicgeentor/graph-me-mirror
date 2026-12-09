@@ -1,4 +1,4 @@
-module graph-me-utils.debug where
+module GraphMe.Utils.Debug where
 
 -- Useful macros for debugging
 
@@ -8,8 +8,8 @@ open import Agda.Builtin.Reflection
         ; getDefinition; getType
         ; typeError; termErr)
 open import Agda.Builtin.Unit using (⊤)
-open import graph-me-utils.misc using (_$_)
-open import graph-me-utils.reflection using (_>>=_; _>>_; error)
+open import GraphMe.Utils.Misc using (_$_)
+open import GraphMe.Utils.Reflection using (_>>=_; _>>_; error)
 
 macro
   showTypeOf : Name → Term → TC ⊤

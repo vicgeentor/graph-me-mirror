@@ -1,17 +1,20 @@
 module Function.Graph where
 
 open import Function.Graph.Type using (mkGraphType; countArgumentsHeuristic)
-open import Function.Graph.Constructors using (Graphs; mkConstructors; nCallsInCons)
+open import Function.Graph.Constructors using (mkConstructors; nCallsInCons)
 
-open import Agda.Builtin.List using (List; []; _∷_)
-open import Agda.Builtin.Nat using (Nat; suc; _+_)
+open import Agda.Builtin.List using (List; _∷_)
+open import Agda.Builtin.Nat using (Nat; _==_)
 open import Agda.Builtin.Sigma using (_,_)
 open import Agda.Builtin.Unit using (⊤)
-open import graph-me-utils.misc using (_$_; case_of_; _==ℕ_)
-open import graph-me-utils.reflection using (_>>=_; _>>_; assert)
+open import GraphMe.Utils.Reflection using (_>>=_; _>>_; assert)
 
 -- Fully imported
 open import Agda.Builtin.Reflection renaming (returnTC to pure)
+
+-- We expose `Graphs` in the API
+open import Function.Graph.Constructors public
+  using (Graphs)
 
 mkGraph : Name → Name → List Name → Nat → Graphs → TC ⊤
 mkGraph graphName funcName consNames nArgs graphs = do
@@ -22,11 +25,11 @@ mkGraph graphName funcName consNames nArgs graphs = do
   cons ← mkConstructors nArgs graphName graphs' consNames d
   declareData graphName nArgs graphTy
   defineData graphName cons
-  n    ← nCallsInCons cons
-  assert (n ==ℕ 0) "mkGraph: There are function calls in the type of the constructors"
+  n ← nCallsInCons cons
+  assert (n == 0) "mkGraph: there are function calls in the type of the constructors"
 
 -- The number of arguments to the graph type can also be inferred,
--- by using a heuristic (see `Function.Graph.Base.countArgumentsHeuristic`)
+-- by using a heuristic (see `Function.Graph.Type.countArgumentsHeuristic`)
 mkGraph' : Name → Name → List Name → Graphs → TC ⊤
 mkGraph' graphName funcName consNames graphs = do
   ty ← getType funcName
@@ -35,6 +38,6 @@ mkGraph' graphName funcName consNames graphs = do
 macro
   -- Useful macro for inspecting generated function graphs
   typeOf : Name → Term → TC ⊤
-  typeOf name' hole = do
-    ty ← getType name'
+  typeOf n hole = do
+    ty ← getType n
     unify hole ty
