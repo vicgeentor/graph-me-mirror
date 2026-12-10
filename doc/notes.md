@@ -1,45 +1,49 @@
 # Notes (mainly for myself during development)
 
-## Project outline
+## Initial project outline
 
-1. [x] 03-12-2026: Allow for graph generation of `append`
-   - Also show soundness and completeness
-2. [x] 03-12-2026: Generalize so we can also generate graph of
-   `reverse-acc`
-   - Also show soundness and completeness
-3. [x] 10-12-2026: Be able to generate graph of `slow-reverse`,
-   this graph also has a constructor that has the graph of
-   `append` as index
-   - Also show soundness and completeness
-4. [x] 10-12-2026: Be able to generate graph of slow `fib`,
-   which has two recursive calls in the RHS
-   - Also show soundness and completeness
-5. [x] 17-12-2026: Be able to generate graph of `insert`, with
-   three constructors
-   - Also show soundness and completeness
-6. [ ] 07-1-2026: Generalize to sets with arbitrary levels
-7. [ ] 14-1-2027: Add support for mutual recursion
-8. [ ] 28-1-2027: Add support for higher-order functions
+01. [x] 03-12-2026: Allow for graph generation of `append`
+    - Also show soundness and completeness
+02. [x] 03-12-2026: Generalize so we can also generate graph of
+    `reverse-acc`
+    - Also show soundness and completeness
+03. [x] 10-12-2026: Be able to generate graph of `slow-reverse`,
+    this graph also has a constructor that has the graph of
+    `append` as index
+    - Also show soundness and completeness
+04. [x] 10-12-2026: Be able to generate graph of slow `fib`,
+    which has two recursive calls in the RHS
+    - Also show soundness and completeness
+05. [x] 10-12-2026: Be able to generate graph of `insert`, with
+    three constructors
+    - Also show soundness and completeness
+06. [ ] 17-12-2026: Make some examples for more complex
+    algorithms
+07. [ ] 17-12-2026: Do some research into how `with` clauses
+    could be handled
+08. [ ] 17-12-2026: Do some research into how difficult it is to
+    do higher order functions
+09. [ ] 07-1-2026: Generalize to sets with arbitrary levels
+10. [ ] 14-1-2027: Add support for mutual recursion
+11. [ ] 28-1-2027: Add support for higher-order functions
 
 Next steps: like cost function generation, soundness and
 completeness proof generation, etc.
 
 ## TODO
 
-- [x] Once we support calls to other functions, error out when
-  we find more than 0 calls in the graph type
-- [x] Assert that each monus (`_-_`) doesn't wrongly truncate at
-  0
 - [ ] Make error reporting prettier by for instance showing
   wrong terms
 - [ ] Write a function that checks whether the first n clause
   arguments are variables and that they correspond to the first
   n telescope entries. Or do some research into how dot patterns
   and such are represented (if present at all) in telescopes
-- [ ] Support `with` clauses
-- [ ] Support `where` clauses
 - [ ] Rewrite (some) traversals with a general traversal
   function (maybe the one in the standard library)
+- [ ] Test if nested recursion is handled correctly
+- [ ] Test if where clauses are supported (maybe only through
+  local modules)
+- [ ] Look into Bove-Capretta predicate generation
 
 ## Useful papers
 
