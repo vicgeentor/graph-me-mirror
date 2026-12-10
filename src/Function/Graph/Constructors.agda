@@ -150,7 +150,7 @@ mkBinders calls = go 0 calls
       -- In `resType`, only the function output remains, albeit with wrong variable
       -- indices, if it has any. We assume that the function is called with all
       -- required arguments (i.e. we don't support partially applied functions yet).
-      resType ← peel (length args) ty
+      resType ← peel ty
       -- We replace the variables in `resType`, by utilizing the arguments of
       -- the call, for which we are defining a hidden binder. These arguments
       -- also contain the implicit arguments, which include variables that might
@@ -175,7 +175,10 @@ mkPremises graphs calls = go 0 calls
     go : Nat → List Call → TC (List Type)
     go _ [] = pure []
     go n (call@(record {call = fName; args = args; nNested = _}) ∷ cs) with lookupₙ fName graphs
-    ... | nothing    = error "mkPremises: graph of function not found"
+    ... | nothing =
+      typeError (strErr "graph-me: graph of function " ∷
+                        nameErr fName ∷
+                        strErr " not found" ∷ [])
     ... | just gName = do
       -- To reach the arguments to the call, the indices in the arguments to
       -- the call need to jump over the new binders, as well as any premises

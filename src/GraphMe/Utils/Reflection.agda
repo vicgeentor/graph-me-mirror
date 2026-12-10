@@ -76,11 +76,10 @@ weakenSort by unknown = unknown
 weakenTel by [] = []
 weakenTel by ((x , ty) ∷ tel) = (x , weakenArg by ty) ∷ weakenTel by tel
 
--- Removes the first n binders in a Π type, or fails if there are less than n binders
-peel : Nat → Type → TC Type
-peel (suc n) (pi _ (abs _ t)) = peel n t
-peel zero    rest             = pure rest
-peel (suc n) _ = error "peel: there are less than n binders in the Π type"
+-- Removes all binders in a Π type
+peel : Type → TC Type
+peel (pi _ (abs _ t)) = peel t
+peel rest = pure rest
 
 -- Applies a term to extra arguments. Only terms that can take
 -- more arguments are supported
@@ -159,7 +158,11 @@ lookupₙ k ((n , v) ∷ m) with k ==ₙ n
 
 isCall : Name → TC Bool
 isCall n = do
-  d ← getDefinition n
+  d     ← getDefinition n
+  ty    ← getType n
+  resTy ← peel ty
   case d of λ where
-    (function _) → pure true
+    (function _) → case resTy of λ where
+      (agda-sort s) → pure false
+      _             → pure true
     _            → pure false

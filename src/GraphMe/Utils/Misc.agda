@@ -10,7 +10,6 @@ infixr 2 _×_
 _×_ : (A B : Set) → Set
 A × B = Σ A (λ _ → B)
 
-
 infixr -1 _$_
 _$_ : ∀ {a b} {A : Set a} {B : A → Set b} → ((x : A) → B x) → ((x : A) → B x)
 f $ x = f x
