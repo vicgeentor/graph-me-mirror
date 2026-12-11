@@ -2,7 +2,7 @@
 module Function.Graph.Examples.Fib where
 
 open import Function.Graph using (mkGraph; typeOf)
-open import Function.Graph.Examples.Plus
+open import Function.Graph.Examples.Common
   using (Plus; Plus-sound; Plus-complete)
 
 open import Agda.Builtin.Equality using (_≡_; refl)

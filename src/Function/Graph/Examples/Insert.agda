@@ -125,7 +125,7 @@ Insert-sound base = refl
 Insert-sound {y = y} {xs = x ∷ xs} (step l r i) =
   trans
     (cong₂
-      (λ p rs → if p then y ∷ x ∷ xs else x ∷ rs)
+      (λ p ys → if p then y ∷ x ∷ xs else x ∷ ys)
       (Leq-sound l)
       (Insert-sound r))
     (If-sound i)
