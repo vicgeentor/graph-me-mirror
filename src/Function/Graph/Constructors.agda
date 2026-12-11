@@ -70,13 +70,13 @@ collectCalls rhs = go rhs
     go (lit _)       = pure []
     go unknown       = pure []
     go (lam _ _) =
-      error "collectCalls: lambdas in the RHS are not supported"
+      error "graph-me: lambdas in the RHS are not supported"
     go (pat-lam _ _) =
-      error "collectCalls: pattern lambdas in the RHS are not supported"
+      error "graph-me pattern lambdas in the RHS are not supported"
     go (pi _ _) =
-      error "collectCalls: Π types in the RHS are not supported"
+      error "graph-me: Π types in the RHS are not supported"
     go (meta _ _) =
-      error "collectCalls: meta variables in the RHS are not supported"
+      error "graph-me: meta variables in the RHS are not supported"
 
     goArgs [] = pure []
     goArgs (arg _ t ∷ as) = do
@@ -105,20 +105,21 @@ replaceCalls base n (def f args) = do
   case call? of λ where
     false → pure $ def f args' , n'
     true → do
-      assert (n' < base) "replaceCalls: call number exceeds the base offset"
+      assert (n' < base)
+        "graph-me: in `replaceCalls`, the call number exceeds the base offset"
       pure $ var (base - n' - 1) [] , suc n'
 replaceCalls _ n (lit l) = pure $ lit l , n
 replaceCalls _ n unknown = pure $ unknown , n
 replaceCalls _ _ (lam _ _) =
-  error "replaceCalls: lambdas in the RHS are not supported"
+  error "graph-me: lambdas in the RHS are not supported"
 replaceCalls _ _ (pat-lam _ _) =
-  error "replaceCalls: pattern lambdas in the RHS are not supported"
+  error "graph-me: pattern lambdas in the RHS are not supported"
 replaceCalls _ _ (pi _ _) =
-  error "replaceCalls: Π types in the RHS are not supported"
+  error "graph-me: Π types in the RHS are not supported"
 replaceCalls _ _ (meta _ _) =
-  error "replaceCalls: meta variables in the RHS are not supported"
+  error "graph-me: meta variables in the RHS are not supported"
 replaceCalls _ _ (agda-sort _) =
-  error "replaceCalls: Agda sorts in the RHS are not supported"
+  error "graph-me: Agda sorts in the RHS are not supported"
 
 replaceCallsArgs base n [] = pure $ [] , n
 replaceCallsArgs base n (arg i t ∷ as) = do
@@ -148,8 +149,7 @@ mkBinders calls = go 0 calls
     go n (call@(record {call = fName; args = args; nNested = _}) ∷ calls) = do
       ty ← getType fName
       -- In `resType`, only the function output remains, albeit with wrong variable
-      -- indices, if it has any. We assume that the function is called with all
-      -- required arguments (i.e. we don't support partially applied functions yet).
+      -- indices, if it has any.
       resType ← peel ty
       -- We replace the variables in `resType`, by utilizing the arguments of
       -- the call, for which we are defining a hidden binder. These arguments
@@ -213,8 +213,8 @@ patterns→args nCalls args = goArgs args
     goPat (dot t)    = pure $ weakenTerm (2 * nCalls) t
     goPat (var i)    = pure $ var (i + 2 * nCalls) []
     goPat (lit l)    = pure $ lit l
-    goPat (proj _)   = error "patterns→args: `proj` is not supported"
-    goPat (absurd _) = error "patterns→args: `absurd` is not supported"
+    goPat (proj _)   = error "graph-me: copatterns are not supported"
+    goPat (absurd _) = error "graph-me: absurd patterns are not supported"
 
 -- Returns only the final argument of the final constructor. It replaces
 -- function calls with variables of the hidden binders that represent those
@@ -241,7 +241,7 @@ Constructor = Name × Quantity × Type
 tel→Π : Nat → Telescope → Type → TC Type
 tel→Π (suc n) (_ ∷ tel) rest = tel→Π n tel rest
 tel→Π (suc _) [] rest =
-  error "tel→Π: number of graph arguments is greater than the length of the telescope"
+  error "graph-me: number of graph arguments is greater than the length of the clauses' telescope"
 tel→Π zero ((s , arg (arg-info _ m) t) ∷ tel) rest = do
   t' ← tel→Π zero tel rest
   pure $ pi (arg (arg-info hidden m) t) (abs s t')
@@ -278,7 +278,7 @@ mkConstructor nArgs gName graphs cName (clause tel ps rhs) = do
   conType      ← tel→Π nArgs tel withBinders
   pure $ cName , quantity-ω , conType
 mkConstructor _ _ _ _ (absurd-clause _ _) =
-  error "mkConstructor: absurd clauses are not supported"
+  error "graph-me: absurd clauses are not supported"
 
 mkConstructors : Nat → Name → Graphs → List Name → Definition → TC (List Constructor)
 mkConstructors nArgs gName graphs consNames (function clauses) =
@@ -291,9 +291,9 @@ mkConstructors nArgs gName graphs consNames (function clauses) =
       rest ← go cNames cs
       pure $ cons ∷ rest
     go _ _ =
-      error "mkConstructors: number of constructor names ≠ number of clauses"
+      error "graph-me: number of constructor names ≠ number of clauses"
 mkConstructors _ _ _ _ _ =
-  error "mkConstructors: input is not a function"
+  error "graph-me: input is not a function"
 
 -- This function counts the number of function calls in constructor types
 nCallsInCons : List Constructor → TC Nat

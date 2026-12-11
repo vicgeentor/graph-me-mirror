@@ -32,15 +32,14 @@ completeness proof generation, etc.
 
 ## TODO
 
-- [ ] Make error reporting prettier by for instance showing
-  wrong terms
+- [x] Make error reporting better
 - [ ] Write a function that checks whether the first n clause
   arguments are variables and that they correspond to the first
   n telescope entries. Or do some research into how dot patterns
   and such are represented (if present at all) in telescopes
 - [ ] Rewrite (some) traversals with a general traversal
   function (maybe the one in the standard library)
-- [ ] Test if nested recursion is handled correctly
+- [x] Test if nested recursion is handled correctly
 - [ ] Test if where clauses are supported (maybe only through
   local modules)
 - [ ] Look into Bove-Capretta predicate generation
