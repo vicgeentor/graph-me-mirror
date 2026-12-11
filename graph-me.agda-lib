@@ -1,4 +1,4 @@
 name: graph-me-0.1
 include: src
 depend:
-flags: 
+flags: --safe
