@@ -42,13 +42,13 @@ _ = refl
 
 -- Correctness
 
-Size-sound : {A : Set} {t : PerfectTree A} {n : Nat}
+Size-sound : ∀ {A} {t : PerfectTree A} {n : Nat}
               → Size t n → size t ≡ n
 Size-sound base = refl
 Size-sound (step s m) =
   trans (cong (λ v → v + 1 * v) (Size-sound s)) (Mult-sound m)
 
-Size-complete : {A : Set} {t : PerfectTree A} {n : Nat}
+Size-complete : ∀ {A} {t : PerfectTree A} {n : Nat}
               → size t ≡ n → Size t n
 Size-complete {t = leaf} refl = base
 Size-complete {t = node t} refl =

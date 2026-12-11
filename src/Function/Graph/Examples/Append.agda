@@ -1,4 +1,3 @@
-{-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module Function.Graph.Examples.Append where
 
 open import Function.Graph using (mkGraph; typeOf)
@@ -32,10 +31,12 @@ _ = refl
 
 -- Correctness
 
-Append-sound : ∀ {A} {xs ys zs : List A} → Append xs ys zs → xs ++ ys ≡ zs
+Append-sound : ∀ {A} {xs ys zs : List A}
+             → Append xs ys zs → xs ++ ys ≡ zs
 Append-sound base = refl
 Append-sound (step r) = cong (_ ∷_) (Append-sound r)
 
-Append-complete : ∀ {A} {xs ys zs : List A} → xs ++ ys ≡ zs → Append xs ys zs
+Append-complete : ∀ {A} {xs ys zs : List A}
+                → xs ++ ys ≡ zs → Append xs ys zs
 Append-complete {xs = []} refl = base
 Append-complete {xs = _ ∷ _} refl = step (Append-complete refl)

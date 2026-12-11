@@ -1,4 +1,3 @@
-{-# OPTIONS -v tc.unquote.decl:10 -v tc.unquote.def:10 #-}
 module Function.Graph.Examples.Fib where
 
 open import Function.Graph using (mkGraph; typeOf)
