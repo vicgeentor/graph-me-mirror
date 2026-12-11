@@ -40,7 +40,7 @@ completeness proof generation, etc.
 - [ ] Rewrite (some) traversals with a general traversal
   function (maybe the one in the standard library)
 - [x] Test if nested recursion is handled correctly
-- [ ] Test if where clauses are supported (maybe only through
+- [x] Test if where clauses are supported (maybe only through
   local modules)
 - [ ] Look into Bove-Capretta predicate generation
 
