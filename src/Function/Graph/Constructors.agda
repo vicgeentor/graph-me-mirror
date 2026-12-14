@@ -90,24 +90,24 @@ collectCalls rhs = go rhs
 -- on the variable indices, as well as a starting number, that represents the
 -- function call that we're currently processing. The former stays constant,
 -- while the latter gets increased when we encounter a call.
-replaceCalls     : (base n : Nat) → Term            → TC (Term × Nat)
-replaceCallsArgs : (base n : Nat) → List (Arg Term) → TC (List (Arg Term) × Nat)
+replaceCalls     : (offset start : Nat) → Term            → TC (Term × Nat)
+replaceCallsArgs : (offset start : Nat) → List (Arg Term) → TC (List (Arg Term) × Nat)
 
-replaceCalls base n (var i args) = do
-  args' , n' ← replaceCallsArgs base n args
+replaceCalls offset n (var i args) = do
+  args' , n' ← replaceCallsArgs offset n args
   pure $ var i args' , n'
-replaceCalls base n (con c args) = do
-  args' , n' ← replaceCallsArgs base n args
+replaceCalls offset n (con c args) = do
+  args' , n' ← replaceCallsArgs offset n args
   pure $ con c args' , n'
-replaceCalls base n (def f args) = do
-  args' , n' ← replaceCallsArgs base n args
+replaceCalls offset n (def f args) = do
+  args' , n' ← replaceCallsArgs offset n args
   call? ← isCall f
   case call? of λ where
     false → pure $ def f args' , n'
     true → do
-      assert (n' < base)
-        "graph-me: in `replaceCalls`, the call number exceeds the base offset"
-      pure $ var (base - n' - 1) [] , suc n'
+      assert (n' < offset)
+        "graph-me: in `replaceCalls`, the call number exceeds the offset offset"
+      pure $ var (offset - n' - 1) [] , suc n'
 replaceCalls _ n (lit l) = pure $ lit l , n
 replaceCalls _ n unknown = pure $ unknown , n
 replaceCalls _ _ (lam _ _) =
@@ -121,19 +121,22 @@ replaceCalls _ _ (meta _ _) =
 replaceCalls _ _ (agda-sort _) =
   error "graph-me: Agda sorts in the RHS are not supported"
 
-replaceCallsArgs base n [] = pure $ [] , n
-replaceCallsArgs base n (arg i t ∷ as) = do
-  t' , n'   ← replaceCalls base n t
-  as' , n'' ← replaceCallsArgs base n' as
+replaceCallsArgs offset n [] = pure $ [] , n
+replaceCallsArgs offset n (arg i t ∷ as) = do
+  t' , n'   ← replaceCalls offset n t
+  as' , n'' ← replaceCallsArgs offset n' as
   pure $ arg i t' ∷ as' , n''
 
--- Returns the arguments of the call, shifted by `base`, and with each nested
--- call replaced as in `replaceCallsArgs`.
-callArgs : (base n : Nat) → Call → TC (List (Arg Term))
-callArgs base n (record {call = _; args = args; nNested = nNested}) = do
-  assert (nNested < suc n) "callArgs: more nested calls than earlier calls"
-  args' , counter ← replaceCallsArgs base (n - nNested) (weakenArgs base args)
-  assert (counter == n) "callArgs: call numbering out of sync"
+-- Returns the arguments of the given call, augmented in two ways:
+-- 1. It weakens all variable indices by the given `offset` argument.
+-- 2. It replaces all nested calls with variables, as in `replaceCallsArgs`.
+-- This function captures the pattern of to simultaneously weakening and
+-- replacing calls, which we need at multiple occasions during graph construction.
+reindexCallArgs : (offset n : Nat) → Call → TC (List (Arg Term))
+reindexCallArgs offset n (record {call = _; args = args; nNested = nNested}) = do
+  assert (nNested < suc n) "reindexCallArgs: more nested calls than earlier calls"
+  args' , counter ← replaceCallsArgs offset (n - nNested) (weakenArgs offset args)
+  assert (counter == n) "reindexCallArgs: call numbering out of sync"
   pure args'
 
 -- Defining the hidden arguments
@@ -158,7 +161,7 @@ mkBinders calls = go 0 calls
       -- `resType`, we replace any variables with the correct term/variable.
       -- Before we do that, we first weaken with n to jump over the number
       -- of binders we've processed (n) and replace nested calls.
-      args'  ← callArgs n n call
+      args'  ← reindexCallArgs n n call
       binder ← instantiate (reverse (unArgs args')) resType
       rest   ← go (suc n) calls
       pure $ binder ∷ rest
@@ -183,8 +186,8 @@ mkPremises graphs calls = go 0 calls
       -- To reach the arguments to the call, the indices in the arguments to
       -- the call need to jump over the new binders, as well as any premises
       -- that are already processed. The nested calls also need to be replaced
-      -- with variables pointing to the new binders. This all happens in `callArgs`.
-      args' ← callArgs (nCalls + n) n call
+      -- with variables pointing to the new binders.
+      args' ← reindexCallArgs (nCalls + n) n call
       -- The final argument to the premise is always at index `nCalls - 1`.
       let finalArgs = args' ++ (vArg (var (nCalls - 1) []) ∷ [])
       rest ← go (suc n) cs
