@@ -1,9 +1,9 @@
 module Function.Graph.Examples.Insert where
 
 open import Function.Graph using (mkGraph; typeOf)
-open import Function.Graph.Examples.Common
-  using ( if_then_else_; If; If-sound; If-complete
-        ; _≤ᵇ_; Leq; Leq-sound; Leq-complete)
+open import Function.Graph.Examples.Common as Common
+open Common.If using (if_then_else_; If; If-sound; If-complete)
+open Common.Leq using (_≤ᵇ_; Leq; Leq-sound; Leq-complete)
 
 open import Agda.Builtin.Bool using (Bool; true; false)
 open import Agda.Builtin.Equality using (_≡_; refl)

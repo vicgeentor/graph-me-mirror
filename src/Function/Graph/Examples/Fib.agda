@@ -1,8 +1,8 @@
 module Function.Graph.Examples.Fib where
 
 open import Function.Graph using (mkGraph; typeOf)
-open import Function.Graph.Examples.Common
-  using (Plus; Plus-sound; Plus-complete)
+import Function.Graph.Examples.Common as Common
+open Common.Plus using (Plus; Plus-sound; Plus-complete)
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)

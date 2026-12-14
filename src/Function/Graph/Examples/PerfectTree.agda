@@ -1,8 +1,9 @@
 module Function.Graph.Examples.PerfectTree where
 
 open import Function.Graph using (mkGraph; typeOf)
-open import Function.Graph.Examples.Common
-  using (Plus; Mult; Mult-sound; Mult-complete)
+open import Function.Graph.Examples.Common as Common
+open Common.Plus using (Plus)
+open Common.Mult using (Mult; Mult-sound; Mult-complete)
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)

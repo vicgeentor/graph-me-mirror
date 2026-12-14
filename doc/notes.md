@@ -43,6 +43,7 @@ completeness proof generation, etc.
 - [x] Test if where clauses are supported (maybe only through
   local modules)
 - [ ] Look into Bove-Capretta predicate generation
+- [ ] Support every type of term (lambda, pi, etc.)
 
 ## Useful papers
 

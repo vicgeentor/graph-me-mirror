@@ -3,8 +3,9 @@ module Function.Graph.Examples.SumSquares where
 -- An example for showing support of named where-clauses
 
 open import Function.Graph using (mkGraph; typeOf)
-open import Function.Graph.Examples.Common
-  using (Plus; Plus-sound; Plus-complete; Mult; Mult-sound; Mult-complete)
+open import Function.Graph.Examples.Common as Common
+open Common.Plus using (Plus; Plus-sound; Plus-complete)
+open Common.Mult using (Mult; Mult-sound; Mult-complete)
 
 open import Agda.Builtin.Equality using (_≡_; refl)
 open import Agda.Builtin.List using (List; []; _∷_)
@@ -51,7 +52,7 @@ Square-sound : ∀ {a b x res} → Square a b x res → S.square a b x ≡ res
 Square-sound (sq m) = Mult-sound m
 
 Square-complete : ∀ {a b x res} → S.square a b x ≡ res → Square a b x res
-Square-complete {x = zero} refl = sq Mult.baseₘ
+Square-complete {x = zero} refl = sq Mult.base
 Square-complete {x = suc x} refl = sq (Mult-complete refl)
 
 -- Now we can safely generate the graph of `sumSquares`
