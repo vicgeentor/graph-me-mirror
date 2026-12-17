@@ -17,32 +17,31 @@
 05. [x] 10-12-2026: Be able to generate graph of `insert`, with
     three constructors
     - Also show soundness and completeness
-06. [ ] 17-12-2026: Make some examples for more complex
-    algorithms
-07. [x] 17-12-2026: Do some research into how
+06. [x] 17-12-2026: Do some research into how
     `with`-abstractions could be handled
-08. [x] 17-12-2026: Do some research into how difficult it is to
+07. [x] 17-12-2026: Do some research into how difficult it is to
     do higher order functions
-09. [ ] 07-1-2026: Generalize to sets with arbitrary levels
-10. [ ] 14-1-2027: Add support for mutual recursion
-11. [ ] 28-1-2027: Add support for higher-order functions
+08. [ ] 07-01-2027: Make some examples for more complex
+    algorithms (use `{-# TERMINATING #-}` and manual graph
+    construction (e.g., for `case_of_`) where necessary)
+09. [ ] 07-01-2027: Add support for mutual recursion (maybe
+    through macros)
+10. [ ] 14-01-2026: Generalize to sets with arbitrary levels
+11. [ ] 28-01-2027: Add support for higher-order functions
 
 Next steps: like cost function generation, soundness and
-completeness proof generation, etc.
+completeness proof generation, Bove-Capretta predicate
+generation, make well-founded recursion proofs that are
+independent of the function implementation, etc.
 
 ## TODO
 
-- [x] Make error reporting better
 - [ ] Write a function that checks whether the first n clause
   arguments are variables and that they correspond to the first
   n telescope entries. Or do some research into how dot patterns
   and such are represented (if present at all) in telescopes
 - [ ] Rewrite (some) traversals with a general traversal
   function (maybe the one in the standard library)
-- [x] Test if nested recursion is handled correctly
-- [x] Test if where clauses are supported (maybe only through
-  local modules)
-- [ ] Look into Bove-Capretta predicate generation
 - [ ] Support every type of term (lambda, pi, etc.)
 
 ## Useful papers
