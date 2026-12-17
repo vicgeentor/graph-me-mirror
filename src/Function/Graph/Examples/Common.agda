@@ -184,6 +184,14 @@ module Map where
                     → Map f (x ∷ xs) (f x ∷ res))
   _ = refl
 
+  -- Wanted graph:
+  data Map' {A B : Set} (F : A → B → Set) : List A → List B → Set where
+    base : Map' F [] []
+    step : {x : A} {y : B} {xs : List A} {ys : List B}
+         → F x y
+         → Map' F xs ys
+         → Map' F (x ∷ xs) (y ∷ ys)
+
 module Case where
   -- WARNING: graph-me doesn't generate a correct graph for `case_of_` yet
 

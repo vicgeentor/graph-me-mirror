@@ -19,9 +19,9 @@
     - Also show soundness and completeness
 06. [ ] 17-12-2026: Make some examples for more complex
     algorithms
-07. [ ] 17-12-2026: Do some research into how `with` clauses
-    could be handled
-08. [ ] 17-12-2026: Do some research into how difficult it is to
+07. [x] 17-12-2026: Do some research into how
+    `with`-abstractions could be handled
+08. [x] 17-12-2026: Do some research into how difficult it is to
     do higher order functions
 09. [ ] 07-1-2026: Generalize to sets with arbitrary levels
 10. [ ] 14-1-2027: Add support for mutual recursion
@@ -61,3 +61,17 @@ completeness proof generation, etc.
 - Krauss 2009: Partial and Nested Recursive Function Definitions
   in Higher-order Logic
   (https://link.springer.com/article/10.1007/s10817-009-9157-2)
+
+## with-abstraction
+
+- Agda translates with-abstractions to helper functions that we
+  cannot refer to.
+- Alternatives (according to
+  [the Agda documentation](https://agda.readthedocs.io/en/v2.9.0/language/with-abstraction.html#alternatives-to-with-abstraction))
+  - the `case_of_` function in combination with pattern lambdas.
+    This requires two things:
+    - support for pattern lambdas in the RHS
+    - support for higher-order functions, since we need to
+      define the graph of the higher-order function `case_of_`.
+  - Write the helper function seperately, with the help of
+    `C-c C-h`.
